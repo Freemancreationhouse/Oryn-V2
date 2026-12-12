@@ -118,3 +118,253 @@ html,body{margin:0;min-height:100%;background:#101c24;color:#e8e1d6;font-family:
 .oryn-v2-session-reference.ok b{color:#b8ddc2}
 .oryn-v2-session-reference.warn{border-color:#8d624f;background:rgba(92,56,46,.24)}
 .oryn-v2-session-reference.warn b{color:#f3c0a1}
+
+
+/* ORYN Studio — approved Option B visual implementation (UI only).
+   Compact typography, brand identity, studio workspace, responsive layout. */
+:root{color-scheme:dark}
+body{margin:0;background:#08131d}
+.oryn-studio-theme{--v2-bg:#091520;--v2-panel:#132432;--v2-line:#2a4656;--v2-sand:#dfb878;--v2-text:#e8f2f5;--v2-muted:#91acbb;background:radial-gradient(circle at 56% -12%,#1c3c48 0%,#091520 44%,#08121c 100%);font-family:Inter,'Segoe UI',system-ui,sans-serif;line-height:1.4}
+.oryn-studio-theme .oryn-v2-rail{width:174px;background:linear-gradient(175deg,#07131d,#102431);padding:12px 10px;border-right:1px solid #284354;align-items:stretch}
+.oryn-studio-theme .oryn-v2-mark{background:transparent;border:0;border-radius:9px;width:58px;height:58px;margin:5px 0 0 8px}
+.oryn-studio-theme .oryn-v2-mark img{width:56px;height:56px;object-fit:contain}
+.oryn-studio-theme .oryn-v2-rail-links{margin-top:18px;gap:3px;overflow-y:auto;scrollbar-width:thin}
+.oryn-studio-theme .oryn-v2-rail-links button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;width:100%;padding:10px 11px;border-radius:8px;color:#b5cbd6;text-align:left}
+.oryn-studio-theme .oryn-v2-rail-links button span:last-child{font-size:12px;font-weight:500;white-space:nowrap}
+.oryn-studio-theme .oryn-v2-rail-links button:hover,.oryn-studio-theme .oryn-v2-rail-links button.active{background:#10545f;color:#edffff;box-shadow:inset 3px 0 #58d6d6}
+.oryn-studio-theme .oryn-studio-navicon{display:block;flex:0 0 24px;font-size:22px;text-align:center;line-height:1}
+.oryn-studio-rail-end{margin-top:auto;border-top:1px solid #304958;padding:15px 6px 7px;display:flex;flex-direction:column;gap:5px;color:#94b1bd}.oryn-studio-rail-end small{font-size:11px;color:#e6edef;letter-spacing:.08em}.oryn-studio-rail-end span{font-size:10px}
+.oryn-studio-theme .oryn-v2-viewport{margin-left:174px}.oryn-studio-theme .oryn-v2-topbar{height:60px;padding:9px 24px;background:#091924ed;border-bottom:1px solid #2a4c59}
+.oryn-studio-theme .oryn-v2-top-left{gap:10px}.oryn-studio-theme .oryn-v2-top-left b{font-size:20px;letter-spacing:0;font-weight:750;color:#ecf7f6}.oryn-studio-theme .oryn-v2-top-left b span{color:#d9b37d;font-weight:450}
+.oryn-studio-toplogo{height:37px;width:37px;object-fit:contain}.oryn-studio-topdesc{font-size:11px;letter-spacing:.04em;color:#9ab7c4;border-left:1px solid #52626b;padding-left:18px;margin-left:9px}
+.oryn-studio-theme .oryn-v2-top-right{gap:12px}.oryn-studio-theme .oryn-v2-pill{font-size:11px}.oryn-studio-topicon{background:#183343;border:1px solid #315362;color:#cfe4ea;font-size:18px;border-radius:9px;min-width:35px;height:33px;cursor:pointer}
+.oryn-studio-theme .oryn-v2-screen{padding:19px 22px 72px;max-width:2000px}.oryn-studio-theme .oryn-v2-heading{align-items:center;margin-bottom:13px}
+.oryn-studio-theme .oryn-v2-heading h1{font-size:clamp(19px,2.1vw,24px);letter-spacing:-.02em;font-weight:650;margin:2px 0}.oryn-studio-theme .oryn-v2-heading p{font-size:11px;margin:0}.oryn-studio-theme .oryn-v2-label{font-size:9px;letter-spacing:.09em;color:#c5a477}
+.oryn-studio-theme .oryn-v2-panel{background:linear-gradient(145deg,#122532f5,#11202df7);border:1px solid #315166;border-radius:12px;padding:14px;box-shadow:0 9px 28px #06131d29}
+.oryn-studio-theme .oryn-v2-msg{min-height:0;line-height:1.3;font-size:12px}
+.oryn-studio-theme .oryn-v2-action{border-radius:7px;padding:9px 13px;font-size:12px;font-weight:650;letter-spacing:0}
+.oryn-studio-theme .oryn-v2-action.primary{background:linear-gradient(180deg,#0b9fa4,#08747e);border-color:#55d4d4;color:#f4ffff}
+.oryn-studio-theme .oryn-v2-action.danger{background:#48232e;border:1px solid #a15b66;color:#f3d1d0}
+.oryn-studio-theme .oryn-v2-input{background:#0c1d2b;border:1px solid #36556a;color:#eef5f6;border-radius:7px;padding:9px 10px;font-size:12px;max-width:100%}
+.oryn-studio-theme .oryn-v2-input:focus-visible,.oryn-studio-theme button:focus-visible{outline:2px solid #77e0e4;outline-offset:2px}
+.oryn-studio-theme button:disabled{opacity:.5;cursor:not-allowed}
+.oryn-studio-theme .oryn-v2-detail{padding:7px 0;font-size:11px}.oryn-studio-theme .oryn-v2-detail strong{font-size:11px;font-weight:650}
+.oryn-studio-theme .oryn-v2-slim,.oryn-studio-theme .oryn-v2-footnote{font-size:11px;line-height:1.45}
+.oryn-studio-dashboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(272px,330px);gap:13px}
+.oryn-studio-dashboard>.oryn-studio-maincard{grid-column:1;grid-row:1}.oryn-studio-dashboard>.oryn-studio-right{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:12px}
+.oryn-studio-dashboard>.oryn-studio-recents{grid-column:1;grid-row:2}
+.oryn-studio-cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid #254354;margin-bottom:8px}.oryn-studio-cardhead strong{font-size:13px;font-weight:650;color:#eff7f8}.oryn-studio-quiet,.oryn-studio-tally{color:#8ca8b6;font-size:10px}.oryn-studio-textbtn{background:none;border:0;color:#63d4d2;font-size:11px;cursor:pointer}
+.oryn-studio-stage{max-height:min(58vh,600px);min-height:280px;display:grid;place-items:center;background:radial-gradient(circle at center,#1c3948 0%,#091a27 62%,#0c1c28 100%);border-radius:11px;overflow:hidden}
+.oryn-studio-stage>.oryn-v2-viz,.oryn-studio-stage>.oryn-v2-live-box{height:min(52vh,570px);width:100%;max-height:100%;aspect-ratio:1;filter:drop-shadow(0 0 7px #0b8c9480)}
+.oryn-studio-stage .oryn-v2-live-viz{max-height:min(47vh,500px)}
+.oryn-studio-current{display:flex;align-items:center;justify-content:space-between;padding:11px 3px 8px;gap:10px}.oryn-studio-current h2{margin:2px 0 0;font-size:17px;font-weight:600}
+.oryn-studio-mainactions{display:flex;gap:8px;flex-wrap:wrap}.oryn-studio-mainactions .oryn-v2-action{flex:1;min-width:105px}.oryn-studio-mainactions .oryn-v2-action.primary{flex:1.6}
+.oryn-studio-tiny{color:#8fabb9;font-size:10px;line-height:1.45;margin:8px 0 0}.oryn-studio-muted{font-size:11px;color:#8eacb9;margin:8px 0}
+.oryn-studio-statushero{display:flex;align-items:center;gap:12px;padding:10px 2px 14px}.oryn-studio-statushero b{font-size:15px;display:block}.oryn-studio-statushero small{display:block;font-size:10px;color:#95b2bf;margin-top:4px}.oryn-studio-statusicon{font-size:39px;color:#58cbd0;line-height:1}
+.oryn-studio-state{font-size:10px;font-weight:700}.oryn-studio-state.ready{color:#79deb0}.oryn-studio-state.attention{color:#e7bd80}
+.oryn-studio-facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;border-top:1px solid #2a4655;padding:10px 0 0;font-size:11px}.oryn-studio-facts span{color:#a0b7c3}.oryn-studio-facts b{font-weight:650;text-align:right;color:#dce9ee}
+.oryn-studio-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:7px}.oryn-studio-shortcuts button{min-height:37px;background:#183243;border:1px solid #31546b;border-radius:7px;color:#d8eaf0;cursor:pointer;text-align:left;padding:8px;font-size:11px}.oryn-studio-shortcuts button.primary{background:#087782;border-color:#44cbd0;color:white}.oryn-studio-shortcuts button:hover{filter:brightness(1.2)}
+.oryn-studio-queue-rows{display:grid;gap:5px;max-height:122px;overflow-y:auto}.oryn-studio-queue-row{display:flex;align-items:center;gap:8px;background:#1c3542;padding:5px 8px;border-radius:6px}.oryn-studio-queue-row span:nth-child(2){flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:11px}.oryn-studio-queue-n{color:#65dbdd;font-size:11px}.oryn-studio-queue-row button{background:transparent;border:0;color:#f2c2c4;cursor:pointer}.oryn-studio-full{width:100%;margin-top:7px}.oryn-studio-smalllabel{display:block;margin:9px 0 5px;font-size:10px;color:#9db3bf}
+.oryn-studio-recent{display:flex;gap:7px;overflow-x:auto;padding:5px 1px 3px}.oryn-studio-recent button{background:#102632;border:1px solid #365164;color:#d2e4e9;border-radius:9px;min-width:105px;max-width:145px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px}.oryn-studio-recent button.selected{border-color:#ddbb7e}.oryn-studio-recent button span:last-child{font-size:10px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:100%}.oryn-studio-recent-glyph{font-size:30px;color:#e6c28a;min-height:36px}
+.oryn-studio-workspace{display:grid;grid-template-columns:minmax(165px,215px) minmax(300px,1fr) minmax(215px,275px);gap:12px;align-items:start}.oryn-studio-workspace .oryn-v2-pattern-list{max-height:min(69vh,695px)}.oryn-studio-workspace .oryn-v2-pattern-list button{padding:9px 6px}.oryn-studio-mini-action{margin-top:14px}.oryn-studio-workstage{min-height:390px;display:grid;place-items:center;background:#0b1b28;border-radius:10px;padding:3px}.oryn-studio-workstage>.oryn-v2-viz,.oryn-studio-workstage>.oryn-v2-live-box{width:min(100%,65vh);max-height:65vh}.oryn-studio-control-pane input[type=range]{width:100%;accent-color:#4bd5d5}.oryn-studio-control-pane .oryn-v2-session-reference{margin:6px 0;padding:8px}.oryn-studio-control-pane .oryn-v2-session-reference small{font-size:10px}
+.oryn-studio-theme .oryn-v2-execution{left:174px;padding:9px 22px;min-height:45px;background:#091723fa;border-color:#294555}.oryn-studio-theme .oryn-v2-execution div{gap:9px}.oryn-studio-theme .oryn-v2-execution-detail{font-size:10px;color:#8aaab8}.oryn-studio-theme .oryn-v2-stop{font-size:11px;border-radius:6px;padding:6px 12px}.oryn-studio-led-indicator{width:7px;height:7px;background:#49db9e;display:inline-block;border-radius:50%;box-shadow:0 0 6px #49db9e}
+.oryn-studio-theme .oryn-v2-content-grid,.oryn-studio-theme .oryn-v2-home-layout{gap:12px}.oryn-studio-theme .oryn-v2-panel h2{font-size:16px;margin:10px 0}.oryn-studio-theme .oryn-v2-panel h3{font-size:13px;margin:10px 0}.oryn-studio-theme .oryn-v2-tabline{margin:7px 0}.oryn-studio-theme .oryn-v2-live-note,.oryn-studio-theme .oryn-v2-caption{font-size:9px}
+@media(max-width:1120px){.oryn-studio-workspace{grid-template-columns:minmax(175px,215px) minmax(0,1fr)}.oryn-studio-control-pane{grid-column:1 / -1}.oryn-studio-dashboard{grid-template-columns:minmax(0,1fr) minmax(235px,275px)}.oryn-studio-topdesc{display:none}}
+@media(max-width:790px){.oryn-studio-theme .oryn-v2-rail{width:64px;padding:10px 4px}.oryn-studio-theme .oryn-v2-rail-links button{justify-content:center;padding:11px 4px}.oryn-studio-theme .oryn-v2-rail-links button span:last-child,.oryn-studio-rail-end{display:none}.oryn-studio-theme .oryn-v2-viewport{margin-left:64px}.oryn-studio-theme .oryn-v2-execution{left:64px}.oryn-studio-theme .oryn-v2-mark{width:47px;height:47px;margin:3px auto}.oryn-studio-theme .oryn-v2-mark img{width:44px;height:44px}.oryn-studio-theme .oryn-v2-screen{padding:13px 10px 80px}.oryn-studio-dashboard{grid-template-columns:1fr}.oryn-studio-dashboard>.oryn-studio-maincard,.oryn-studio-dashboard>.oryn-studio-right,.oryn-studio-dashboard>.oryn-studio-recents{grid-column:1;grid-row:auto}.oryn-studio-workspace{grid-template-columns:1fr}.oryn-studio-control-pane{grid-column:1}.oryn-studio-theme .oryn-v2-topbar{padding:8px 12px}.oryn-studio-stage{min-height:260px}}
+@media(max-width:490px){.oryn-studio-theme .oryn-v2-rail{display:none}.oryn-studio-theme .oryn-v2-viewport{margin-left:0}.oryn-studio-theme .oryn-v2-execution{left:0;padding:8px}.oryn-studio-theme .oryn-v2-topbar{height:57px}.oryn-studio-theme .oryn-v2-top-left b{font-size:15px}.oryn-studio-toplogo{width:29px;height:29px}.oryn-studio-theme .oryn-v2-top-right .oryn-v2-pill{display:none}.oryn-studio-theme .oryn-v2-heading h1{font-size:21px}.oryn-studio-theme .oryn-v2-rail.mobile-open{display:flex;position:fixed;left:0;width:186px;z-index:60}.oryn-studio-theme .oryn-v2-rail.mobile-open .oryn-v2-rail-links button span:last-child{display:block}.oryn-studio-theme .oryn-v2-rail.mobile-open .oryn-v2-rail-links button{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.oryn-studio-theme *{transition:none!important;animation:none!important}}
+
+
+/* ORYN Studio approved Option B — direct queue action and responsive content additions. */
+.oryn-studio-pattern-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0 3px}.oryn-studio-pattern-actions button{background:#182e3b;border:1px solid #426478;border-radius:7px;color:#d8edf0;padding:8px 5px;min-width:0;font-size:11px;cursor:pointer;white-space:nowrap}.oryn-studio-pattern-actions button:last-child{border-color:#278f9a;background:#094c5a;color:#d9ffff}.oryn-studio-pattern-actions button:hover{filter:brightness(1.2)}
+.oryn-studio-pattern-actions.compact{gap:4px;margin:7px 0 1px}.oryn-studio-pattern-actions.compact button{padding:6px 4px;font-size:10px}
+.oryn-studio-gallerytile{cursor:auto;overflow:hidden}.oryn-studio-tile-open{background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:7px;align-items:stretch;text-align:left;color:inherit;cursor:pointer;min-width:0;width:100%}.oryn-studio-tile-open strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oryn-studio-tile-open small{font-size:10px;color:#91adba}
+.oryn-studio-patternrow{display:flex;flex-direction:column;border-bottom:1px solid #2c4350;padding:3px 0 6px;gap:0}.oryn-studio-patternrow>.oryn-studio-patternselect{width:100%;padding:7px 4px!important;font-size:11px}.oryn-studio-patternrow>.oryn-studio-pattern-actions{margin:0}.oryn-studio-workspace .oryn-studio-pattern-actions.compact button{font-size:10px;padding:5px 3px;min-height:25px}
+.oryn-studio-nextbuttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.oryn-studio-nextbuttons .oryn-v2-action{min-width:0;padding:8px 4px;font-size:11px}
+.oryn-studio-workspace .oryn-studio-next{margin-top:12px}.oryn-studio-queue-lead{margin-bottom:13px}.oryn-studio-queue-lead .oryn-studio-next{max-width:100%;}.oryn-studio-queue-lead .oryn-studio-queue-rows{max-height:220px}
+.oryn-studio-theme .oryn-v2-gallery .oryn-v2-grid{grid-template-columns:repeat(auto-fill,minmax(154px,1fr));gap:11px}
+.oryn-studio-theme .oryn-v2-gallery .oryn-v2-tile{padding:9px;border-radius:11px}
+@media(max-width:1100px){.oryn-studio-workspace .oryn-studio-control-pane .oryn-studio-next{margin-top:12px}}
+@media(max-width:550px){.oryn-studio-nextbuttons{grid-template-columns:1fr 1fr}.oryn-studio-pattern-actions{grid-template-columns:1fr 1fr}}
+
+.oryn-studio-gallerytile .oryn-v2-tile-art .oryn-v2-viz{width:91%;height:91%;max-width:160px;max-height:160px;aspect-ratio:1}
+/* ORYN Studio | APPROVED OPTION B REFERENCE MATCH · visual only */
+.oryn-ref-release{--v2-bg:#06111b;--v2-panel:#0e2230;--v2-line:#355265;--v2-sand:#eecb90;--v2-text:#edf2f5;--v2-muted:#9cb3c1;background:#06111b;color:#edf2f5}
+.oryn-ref-release .oryn-v2-rail{width:104px;padding:72px 5px 30px;background:linear-gradient(180deg,#03111b,#071b28);border-right:1px solid #244657;z-index:20}
+.oryn-ref-release .oryn-v2-mark{position:absolute;top:9px;left:25px;width:50px;height:50px;background:transparent;border-radius:50%;box-shadow:none}
+.oryn-ref-release .oryn-v2-mark img{width:52px;height:52px;object-fit:contain}
+.oryn-ref-release .oryn-v2-rail-links{margin-top:0;gap:6px;scrollbar-width:none}
+.oryn-ref-release .oryn-v2-rail-links button{min-height:66px;padding:9px 2px;gap:5px;border-radius:10px;color:#bcd7e5}
+.oryn-ref-release .oryn-v2-rail-links button span:last-child{font-size:11px;font-weight:550;letter-spacing:-.015em;white-space:nowrap}
+.oryn-ref-release .oryn-v2-navbtn.active{background:linear-gradient(140deg,#4d4025,#261f16);border:1px solid #d9ac65;color:#ffe2a5!important}
+.oryn-ref-release .oryn-studio-navicon{font-size:27px;color:#6ee0e6;line-height:1.1}
+.oryn-ref-release .oryn-v2-navbtn.active .oryn-studio-navicon{color:#f1c06f}
+.oryn-ref-release .oryn-v2-viewport{margin-left:104px}
+.oryn-ref-release .oryn-v2-topbar{height:61px;background:linear-gradient(100deg,#081d2d 0%,#101b29 58%,#07121b 100%);border-bottom:1px solid #2a6879;padding:9px 22px;position:sticky;top:0;z-index:16}
+.oryn-ref-release .oryn-v2-top-left{gap:13px}
+.oryn-ref-release .oryn-v2-top-left b{font-size:25px;color:white;letter-spacing:-.03em;font-weight:750}
+.oryn-ref-release .oryn-v2-top-left b span{color:#e3ad64;font-weight:500}
+.oryn-ref-release .oryn-studio-toplogo{width:39px;height:39px;object-fit:contain}
+.oryn-ref-release .oryn-studio-topdesc{border-left:1px solid #547285;margin-left:12px;padding-left:19px;color:#c2d3e0;font-size:11px;letter-spacing:.2em}
+.oryn-ref-release .oryn-v2-pill{border:0;background:transparent;font-size:12px;color:#b4d9ce}
+.oryn-ref-release .oryn-studio-topicon{border:1px solid #456276;background:#101e2c;border-radius:8px;color:#d7eaf1;font-size:20px;padding:4px 11px}
+.oryn-ref-release .oryn-v2-screen{padding:15px 16px 76px;max-width:1900px;min-width:0}
+.oryn-ref-release .oryn-v2-heading{margin:0 0 13px;align-items:center}
+.oryn-ref-release .oryn-v2-heading[hidden]{display:none!important}
+.oryn-ref-release .oryn-v2-heading h1{font-size:23px;margin:3px 0 0;font-weight:650}
+.oryn-ref-release .oryn-v2-heading p{font-size:11px;margin:1px 0}
+.oryn-ref-release .oryn-v2-label{font-size:9px;letter-spacing:.12em;color:#deb479}
+.oryn-ref-release .oryn-v2-msg{min-height:0;font-size:11px;margin-bottom:0}
+.oryn-ref-release .oryn-v2-msg:empty{display:none}
+.oryn-ref-release .oryn-v2-panel,.oryn-ref-release .oryn-ref-box{background:linear-gradient(150deg,#102636,#0b1d2b 88%);border:1px solid #416075;border-radius:12px;box-shadow:inset 0 1px #ffffff0a;min-width:0}
+.oryn-ref-release .oryn-v2-panel{padding:15px}
+.oryn-ref-release .oryn-v2-action{padding:9px 12px;font-size:11px;border-color:#617b8f;background:#1d3444;color:#e3edf3;border-radius:8px}
+.oryn-ref-release .oryn-v2-action.primary{background:linear-gradient(180deg,#03a3ae,#00687b);border-color:#17d5dc;color:white}
+.oryn-ref-release .oryn-v2-action.danger{background:#542a38;border-color:#b85366}
+.oryn-ref-release .oryn-v2-input{background:#112939;border-color:#4a6574;color:#ebf6f7;font-size:11px;padding:9px}
+.oryn-ref-release .oryn-v2-execution{left:104px;min-height:39px;background:#071a29f7;border-color:#2b5667;padding:8px 18px;z-index:17}
+.oryn-ref-release .oryn-v2-execution-detail{font-size:10px}
+.oryn-ref-release .oryn-v2-progress{background:#344f61;height:7px;border-radius:10px;overflow:hidden}
+.oryn-ref-release .oryn-v2-progress i{background:linear-gradient(90deg,#1395a4,#6be8e5)}
+.oryn-ref-release .oryn-v2-detail{border-color:#345161;padding:8px 0;font-size:11px}
+.oryn-ref-release .oryn-v2-tabline button.active{border-color:#58dddd;color:#93ffff}
+.oryn-ref-release .oryn-v2-warning{background:#3a2a25;border-color:#9a7959;color:#eed3a8}
+.oryn-ref-release button:focus-visible,.oryn-ref-release a:focus-visible{outline:2px solid #e0b976;outline-offset:2px}
+/* Exact reference-inspired HOME composition: left information / giant sand / right controls */
+.oryn-ref-home{display:grid;grid-template-columns:minmax(188px,.65fr) minmax(350px,1.54fr) minmax(290px,1fr);gap:14px;align-items:start;grid-template-areas:'intro scene controls' 'recent recent recent'}
+.oryn-ref-home-left{grid-area:intro;min-width:0;padding:30px 1px 10px 6px}
+.oryn-ref-welcome{font-size:17px;color:#eaf2f7;margin:0 0 1px}
+.oryn-ref-home-left h1{font-size:clamp(24px,2.65vw,37px);letter-spacing:-.06em;margin:0;white-space:nowrap;line-height:1.2}
+.oryn-ref-home-left h1 em{font-style:normal;color:#e6aa65;font-weight:450}
+.oryn-ref-goldrule{height:2px;width:56px;background:#e4bb7c;margin:17px 0}
+.oryn-ref-tagline{color:#d3e5ed;font-size:clamp(11px,1.15vw,15px);white-space:nowrap;margin-bottom:32px}
+.oryn-ref-tagline span{color:#8297a2;margin:0 2px}
+.oryn-ref-selectedcard{background:linear-gradient(130deg,#102c3b,#0c1d29);border:1px solid #577387;border-radius:12px;padding:12px;display:flex;align-items:center;gap:11px;min-width:0;margin-bottom:18px;box-shadow:0 7px 18px #0002}
+.oryn-ref-selected-thumb{width:52px;height:52px;flex:0 0 52px}
+.oryn-ref-selectedcard>div:nth-child(2){min-width:0;flex:1}
+.oryn-ref-selectedcard small{display:block;color:#c9d8e0;font-size:11px;margin-bottom:5px}
+.oryn-ref-selectedcard strong{font-size:13px;display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:#f5f5f6}
+.oryn-ref-selectedcard button{background:transparent;border:0;font-size:24px;color:#f0d4ad;padding:0 3px}
+.oryn-ref-infocard{border-radius:11px;border:1px solid #436176;background:linear-gradient(150deg,#102b3b,#102331);padding:9px 13px}
+.oryn-ref-infocard>div{display:grid;grid-template-columns:22px 1fr auto;gap:7px;align-items:center;min-height:41px;border-bottom:1px solid #3c5766}
+.oryn-ref-infocard>div:last-child{border:0}
+.oryn-ref-infocard span{color:#d3e4eb;font-size:17px}.oryn-ref-infocard label{color:#e1e7eb;font-size:11px}.oryn-ref-infocard b{font-size:11px;color:#d7e9f1;text-align:right}
+.oryn-ref-center{grid-area:scene;min-width:0;display:flex;align-items:center;flex-direction:column;padding-top:0;position:relative}
+.oryn-ref-sand-scene{width:min(100%,min(60vh,610px));position:relative;aspect-ratio:1;display:grid;place-items:center}
+.oryn-ref-sand{width:100%;height:100%;aspect-ratio:1;position:relative;filter:drop-shadow(0 12px 22px #0008)}
+.oryn-ref-sand>img{width:100%;height:100%;object-fit:contain;display:block;border-radius:50%}
+.oryn-ref-sand>svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.oryn-ref-sand-shadow{fill:none;stroke:#674a30;stroke-width:2.25;stroke-opacity:.58;stroke-linejoin:round;stroke-linecap:round;transform:translate(.7px,1px)}
+.oryn-ref-sand-groove{fill:none;stroke:#cfb093;stroke-width:1.38;stroke-opacity:.97;stroke-linecap:round;stroke-linejoin:round}
+.oryn-ref-sand-highlight{fill:none;stroke:#f9e7cc;stroke-width:.72;stroke-opacity:.9;stroke-linecap:round;stroke-linejoin:round;transform:translate(-.45px,-.65px)}
+.oryn-ref-zoomrail{position:absolute;right:1%;top:23%;display:grid;gap:0;padding:4px;background:linear-gradient(#122b3c,#091b28);border:1px solid #59788a;border-radius:10px}
+.oryn-ref-zoomrail button{background:transparent;border:0;color:#e6f0f4;padding:9px 7px;font-size:19px}
+.oryn-ref-playback{display:flex;justify-content:center;align-items:center;gap:11px;margin-top:-1px}
+.oryn-ref-playback button{border:1px solid #6595a7;border-radius:100%;width:39px;height:39px;display:grid;place-items:center;color:#e7f0f4;font-size:14px;background:linear-gradient(#153447,#092032);box-shadow:inset 0 0 0 1px #0a1a24}
+.oryn-ref-playback .oryn-ref-play-primary{width:48px;height:48px;font-size:22px;color:#f9d390;border:2px solid #e9bd75;background:linear-gradient(#294052,#091b29)}
+.oryn-ref-preview-disclaimer{font-size:9px;color:#8ca8b8;margin-top:12px;text-align:center;max-width:470px}
+.oryn-ref-home-right{grid-area:controls;display:flex;flex-direction:column;gap:10px;min-width:0}
+.oryn-ref-box{padding:13px}
+.oryn-ref-box-head{display:flex;align-items:center;justify-content:space-between;gap:9px;padding-bottom:11px;border-bottom:1px solid #355265;margin-bottom:9px}
+.oryn-ref-box-head b{font-size:13px;color:#f2f5f8}
+.oryn-ref-box-head span,.oryn-ref-box-head button{font-size:11px;color:#9cc9cf}
+.oryn-ref-box-head button{background:transparent;border:0;cursor:pointer}
+.oryn-ref-ready{color:#8fe1b1!important}.oryn-ref-alert{color:#e1b87b!important}
+.oryn-ref-machine-body{display:flex;gap:16px;align-items:center;justify-content:center;padding:5px 0}
+.oryn-ref-machine-icon{display:grid;place-items:center;border:1px solid #5fdfe6;border-radius:50%;width:64px;height:37px;color:#69e0e6;font-size:35px}
+.oryn-ref-machine-body strong{font-size:18px;display:block}
+.oryn-ref-machine-body small{font-size:11px;color:#c8d7dc;display:block;margin-top:5px}
+.oryn-ref-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oryn-ref-quick-grid button{background:linear-gradient(130deg,#1b3346,#0e2130);color:#ebf6f9;border:1px solid #56758b;border-radius:10px;min-height:48px;padding:7px 10px;text-align:left;font-size:12px;font-weight:650;line-height:1.25}
+.oryn-ref-quick-grid button.oryn-ref-primary{background:linear-gradient(135deg,#03aaba,#007487);border-color:#2ae3ec;color:white}
+.oryn-ref-quick-grid button:hover,.oryn-ref-queue-pick button:hover{filter:brightness(1.14)}
+.oryn-ref-ctrlrow{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#d7e7ee;font-size:11px;margin:3px 0 10px}
+.oryn-ref-ctrlrow b{font-size:12px;color:#fff}
+.oryn-ref-ctrlrow button{border:0;background:none;color:#75d6e2;font-size:11px}
+.oryn-ref-live-ctrl .oryn-ref-ctrlrow:last-child{margin:13px 0 1px;padding-top:12px;border-top:1px solid #305365}
+.oryn-ref-machineinfo>div:not(.oryn-ref-box-head){display:flex;justify-content:space-between;padding:6px 0;gap:8px;border-bottom:1px solid #315061;font-size:11px}
+.oryn-ref-machineinfo>div:last-child{border:0}.oryn-ref-machineinfo span{color:#c8d6df}.oryn-ref-machineinfo b{font-weight:650;text-align:right}
+.oryn-ref-home-recents{grid-area:recent;min-width:0;max-width:100%;padding:11px 13px;overflow:hidden}
+.oryn-ref-recent-grid{display:flex;gap:10px;overflow:auto;padding:5px 2px 10px;scrollbar-width:thin;scrollbar-color:#416478 #102431}
+.oryn-ref-design-tile{background:linear-gradient(150deg,#112737,#0a1a27);border:1px solid #36566a;border-radius:10px;padding:8px;min-width:116px;max-width:152px;flex:0 0 125px;position:relative}
+.oryn-ref-design-tile.selected{border-color:#edc07b;box-shadow:inset 0 0 0 1px #ad7e3c}
+.oryn-ref-design-preview{border:0;padding:0;background:transparent;display:flex;align-items:center;flex-direction:column;gap:4px;width:100%;color:#ecf5f8;text-align:center}
+.oryn-ref-design-preview .oryn-ref-pattern-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;min-height:15px}
+.oryn-ref-pattern-art{display:grid;place-items:center;aspect-ratio:1;width:100%;position:relative;background:radial-gradient(circle,#142a38,#061925 78%);border:1px solid #2d4859;border-radius:7px;overflow:hidden}
+.oryn-ref-pattern-art.small{width:100%;height:100%;aspect-ratio:1}
+.oryn-ref-pattern-art>img,.oryn-ref-pattern-art svg{width:96%;height:96%;object-fit:contain;display:block}
+.oryn-ref-pattern-art svg circle:first-child{fill:#0d2230}
+.oryn-ref-thumbnail-wait{font-size:40px;color:#5b8a9a;animation:none}
+.oryn-ref-design-buttons{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:7px}
+.oryn-ref-design-buttons button{border:1px solid #44798a;border-radius:6px;background:#153d4b;color:#d3f1f4;font-size:10px;white-space:nowrap;min-width:0;padding:5px 2px}
+.oryn-ref-design-buttons button:last-child{background:#055f70;color:#fff;border-color:#13b5c4}
+/* Full visual library + pattern studio */
+.oryn-ref-gallery-head,.oryn-ref-queue-page-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:15px}
+.oryn-ref-gallery-head b{font-size:18px}.oryn-ref-gallery-head p,.oryn-ref-queue-page-head p{margin:3px 0;color:#a0b7c3;font-size:11px}
+.oryn-ref-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.oryn-ref-library-grid .oryn-ref-design-tile{min-width:0;max-width:none;flex:unset}
+.oryn-ref-library-grid .oryn-ref-pattern-art{max-height:190px}
+.oryn-ref-release .oryn-v2-search{background:#102737;border-color:#355d73;padding:6px 13px;margin-bottom:13px}
+.oryn-ref-release .oryn-v2-search input{border:0;background:none;padding:6px;font-size:12px}
+.oryn-ref-studio-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:11px}
+.oryn-ref-studio-modes,.oryn-ref-studio-actions{display:flex;gap:7px;flex-wrap:wrap}
+.oryn-ref-studio-top button{border:1px solid #4c6c82;border-radius:8px;background:#152d3e;color:#e0f1f5;padding:9px 16px;font-size:11px}
+.oryn-ref-studio-top button.active{border-color:#2de4e7;background:linear-gradient(#059aa6,#066a78);font-weight:700}
+.oryn-ref-studio-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,295px);gap:13px;align-items:start}
+.oryn-ref-studio-main{min-width:0}
+.oryn-ref-dualcanvas{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:center}
+.oryn-ref-vector,.oryn-ref-sandview{position:relative;min-width:0;display:grid;place-items:center;aspect-ratio:1}
+.oryn-ref-vector{background:radial-gradient(circle,#0e3040,#081b29 73%);border:1px solid #34576d;border-radius:9px;overflow:hidden}
+.oryn-ref-vector .oryn-v2-viz{max-width:100%;height:auto;aspect-ratio:1}
+.oryn-ref-vector .oryn-v2-live-box{min-width:0}
+.oryn-ref-sandview .oryn-ref-sand{width:100%;max-width:100%;height:auto}
+.oryn-ref-vtitle{position:absolute;top:8px;left:10px;font-size:9px;letter-spacing:.07em;color:#d4e9eb;z-index:2;background:#092330af;padding:4px 7px;border-radius:6px}
+.oryn-ref-under-preview{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#adc4cf;font-size:10px;padding:9px 0;border-bottom:1px solid #345366}
+.oryn-ref-inline-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.oryn-ref-inline-actions>.oryn-v2-action{flex:1}
+.oryn-ref-inline-actions .oryn-studio-pattern-actions{display:flex;flex:2;gap:6px;margin:0}
+.oryn-ref-inline-actions .oryn-studio-pattern-actions button{padding:10px 8px;flex:1}
+.oryn-ref-studio-sidebar{display:grid;gap:11px}
+.oryn-ref-studio-sidebar .oryn-v2-session-reference{margin:6px 0;padding:9px}
+.oryn-ref-sidebar-button{border:1px solid #568195;background:#0d3546;padding:9px 11px;color:#dff5f5;border-radius:7px;width:100%;font-size:11px}
+.oryn-ref-mini-queue{display:flex;gap:7px;overflow-x:auto}
+.oryn-ref-mini-queue>div{min-width:65px;width:65px}
+.oryn-ref-mini-queue .oryn-ref-pattern-art{height:62px}
+.oryn-ref-mini-queue span{font-size:10px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;display:block}
+.oryn-ref-studio-patterns{margin-top:11px}
+/* Queue uses ACTUAL pattern preview tiles, not name-only dropdown */
+.oryn-ref-queue-page h2{font-size:22px;margin:0}
+.oryn-ref-queue-page-layout{display:grid;grid-template-columns:minmax(330px,.9fr) minmax(0,1.2fr);gap:15px;align-items:start}
+.oryn-ref-queue-selected{display:grid;gap:7px;max-height:290px;overflow:auto}
+.oryn-ref-queued-item{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px;border-radius:8px;background:#0b2635;border:1px solid #345668}
+.oryn-ref-queued-item>.oryn-ref-pattern-art{width:60px;height:60px}
+.oryn-ref-queued-item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.oryn-ref-queued-item small{font-size:10px;color:#91b1bd}
+.oryn-ref-queued-item>button{border:1px solid #674550;background:#3e2331;color:#ffe7e4;border-radius:5px;padding:6px 9px}
+.oryn-ref-queue-empty{padding:18px 10px;color:#a8c0cc;font-size:12px;text-align:center}
+.oryn-ref-queue-chooser-head{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:12px;padding-top:10px;border-top:1px solid #385363;font-size:11px}
+.oryn-ref-queue-chooser-head button{background:none;border:0;color:#63dbe0;font-size:11px}
+.oryn-ref-queue-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:325px;overflow:auto;margin-top:8px}
+.oryn-ref-queue-pick{background:#0c293a;border:1px solid #325469;padding:5px;border-radius:7px;min-width:0}
+.oryn-ref-queue-pick>.oryn-ref-pattern-art{aspect-ratio:1}
+.oryn-ref-queue-pick>span{display:block;color:#e6f3f4;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;text-align:center;font-size:10px;padding:5px 0}
+.oryn-ref-queue-pick>div:last-child{display:flex;gap:4px}
+.oryn-ref-queue-pick button{flex:1;min-width:0;border:1px solid #3e8091;background:#0c5062;color:#e3ffff;font-size:9px;padding:5px 1px;border-radius:5px}
+.oryn-ref-runqueue{width:100%;margin-top:12px}
+.oryn-ref-queue-browse .oryn-ref-queue-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:750px;overflow:auto;gap:9px}
+.oryn-ref-queue-browse .oryn-ref-design-tile{min-width:0;max-width:none;flex:none}
+.oryn-ref-advanced-list{margin-top:14px;border:1px solid #35576b;background:#0f2636;border-radius:10px;padding:11px}
+.oryn-ref-advanced-list summary{color:#b1c6d3;cursor:pointer;font-size:12px}
+.oryn-ref-advanced-list .oryn-v2-content-grid{margin-top:15px}
+.oryn-ref-advanced-list .oryn-v2-seq-row .oryn-ref-pattern-art{width:42px;min-width:42px;height:42px}
+/* Legacy/advanced panels follow the same locked color styling, keeping their functions. */
+.oryn-ref-release .oryn-v2-guide-tabs button{background:#153041;border-color:#416880;color:#d5e8ed}
+.oryn-ref-release .oryn-v2-guide-tabs button.active{background:linear-gradient(#077f8c,#075462);border-color:#59e8e9;color:#fff}
+.oryn-ref-release .oryn-v2-calcard,.oryn-ref-release .oryn-v2-guide-explain{background:#102939;border-color:#41677a}
+.oryn-ref-release .oryn-v2-device-types span{background:#173648;border-color:#4f788d}
+.oryn-ref-release .oryn-v2-cardbtn{background:#152f40;border-color:#486b80}
+.oryn-ref-release .oryn-v2-cardbtn.active{background:#096578;border-color:#36d5d8}
+.oryn-ref-release .oryn-v2-glow-disc{border-width:9px}
+@media(max-width:1320px){.oryn-ref-home{grid-template-columns:minmax(164px,.58fr) minmax(310px,1.38fr) minmax(250px,1fr);gap:11px}.oryn-ref-welcome{font-size:14px}.oryn-ref-home-left{padding-top:16px}.oryn-ref-home-left h1{font-size:26px}.oryn-ref-tagline{font-size:11px}.oryn-ref-quick-grid button{font-size:11px;min-height:42px}.oryn-ref-sand-scene{width:min(100%,min(55vh,570px))}}
+@media(max-width:1070px){.oryn-ref-home{grid-template-columns:minmax(190px,.7fr) minmax(340px,1.3fr);grid-template-areas:'intro scene' 'controls controls' 'recent recent'}.oryn-ref-home-right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.oryn-ref-home-right .oryn-ref-quick-grid{grid-column:2;grid-row:1 / span 2}.oryn-ref-studio-work{grid-template-columns:1fr}.oryn-ref-studio-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-ref-queue-page-layout{grid-template-columns:1fr}}
+@media(max-width:720px){.oryn-ref-release .oryn-v2-rail{width:70px;padding:59px 3px 5px}.oryn-ref-release .oryn-v2-mark{left:10px;top:6px}.oryn-ref-release .oryn-v2-viewport{margin-left:70px}.oryn-ref-release .oryn-v2-rail-links button span:last-child{display:none}.oryn-ref-release .oryn-v2-navbtn.active{border-width:1px}.oryn-ref-release .oryn-v2-execution{left:70px}.oryn-ref-release .oryn-studio-topdesc{display:none}.oryn-ref-release .oryn-v2-top-left b{font-size:20px}.oryn-ref-release .oryn-v2-screen{padding:12px 10px 82px}.oryn-ref-home{grid-template-columns:1fr;grid-template-areas:'intro' 'scene' 'controls' 'recent'}.oryn-ref-home-left{padding:8px 4px}.oryn-ref-home-left .oryn-ref-tagline{margin-bottom:13px}.oryn-ref-home-left .oryn-ref-selectedcard,.oryn-ref-home-left .oryn-ref-infocard{display:none}.oryn-ref-sand-scene{max-width:520px;width:100%}.oryn-ref-home-right{grid-template-columns:1fr}.oryn-ref-home-right .oryn-ref-quick-grid{grid-column:auto;grid-row:auto}.oryn-ref-dualcanvas{grid-template-columns:1fr 1fr}.oryn-ref-queue-browse .oryn-ref-queue-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.oryn-ref-release .oryn-v2-rail{display:none}.oryn-ref-release .oryn-v2-viewport{margin-left:0}.oryn-ref-release .oryn-v2-execution{left:0}.oryn-ref-release .oryn-v2-rail.mobile-open{display:flex;width:180px;z-index:40}.oryn-ref-release .oryn-v2-rail.mobile-open .oryn-v2-rail-links button span:last-child{display:block}.oryn-ref-release .oryn-v2-topbar{height:57px}.oryn-ref-release .oryn-v2-top-left b{font-size:17px}.oryn-ref-dualcanvas{grid-template-columns:1fr}.oryn-ref-studio-sidebar{grid-template-columns:1fr}.oryn-ref-queue-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-ref-queue-browse .oryn-ref-queue-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-ref-library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-ref-studio-top{flex-wrap:wrap}.oryn-ref-studio-top button{padding:7px 9px}}
