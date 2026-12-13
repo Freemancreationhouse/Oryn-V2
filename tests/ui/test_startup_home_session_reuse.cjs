@@ -47,17 +47,17 @@ async function runCase({ref, confirmations=[], afterHome, confirmResult={success
  // Startup sensorless HOME completed: require only one physical-center acknowledgment (NO motor jog).
  {
   const r=await runCase({ref:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:0,home_reported_success:true},confirmations:[true]});
-  assert.equal(r.ok,true);assert.deepEqual(r.calls,['/api/motion/reference-status','/api/motion/confirm-home']);assert.equal(r.prompts.length,1);assert.ok(r.prompts[0].includes('no new HOME movement'));n++;
+  assert.equal(r.ok,true);assert.deepEqual(r.calls,['/api/motion/reference-status','/api/motion/confirm-home']);assert.equal(r.prompts.length,1);assert.ok(r.prompts[0].includes('will NOT repeat HOME'));n++;
  }
  // When the operator declines, no movement, no incorrect verification.
  {
   const r=await runCase({ref:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:0,home_reported_success:true},confirmations:[false]});
   assert.equal(r.ok,false);assert.deepEqual(r.calls,['/api/motion/reference-status']);n++;
  }
- // No successful home: explicit motion permission THEN observation, never silent homing.
+ // No successful home: refuse Play without moving motors.
  {
-  const r=await runCase({ref:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:0.5,home_reported_success:null},confirmations:[true,true],afterHome:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:0,home_reported_success:true}});
-  assert.equal(r.ok,true);assert.equal(r.calls.filter(x=>x==='/send_home').length,1);assert.equal(r.calls.filter(x=>x==='/api/motion/confirm-home').length,1);n++;
+  const r=await runCase({ref:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:0.5,home_reported_success:null},confirmations:[true]});
+  assert.equal(r.ok,false);assert.deepEqual(r.calls,['/api/motion/reference-status']);assert.equal(r.prompts.length,0);n++;
  }
  // Uncertain position must not be confirmed as a HOME just because a previous HOME had succeeded.
  {
@@ -82,7 +82,7 @@ async function runCase({ref, confirmations=[], afterHome, confirmResult={success
  // A missing or invalid physical-center coordinate cannot skip the home branch.
  {
   const r=await runCase({ref:{connected:true,physical_home_verified:false,position_uncertain:false,current_rho:null,home_reported_success:true},confirmations:[false]});
-  assert.equal(r.ok,false);assert.equal(r.calls.includes('/api/motion/confirm-home'),false);assert.ok(r.prompts[0].includes('physically run HOME once'));n++;
+  assert.equal(r.ok,false);assert.equal(r.calls.includes('/api/motion/confirm-home'),false);assert.equal(r.prompts.length,0);n++;
  }
  console.log(`${n} startup HOME reuse contract scenarios passed`);
 })().catch(e=>{console.error(e);process.exitCode=1});

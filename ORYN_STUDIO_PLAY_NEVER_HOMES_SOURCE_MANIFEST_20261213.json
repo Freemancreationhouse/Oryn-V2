@@ -1,0 +1,75 @@
+{
+  "release": "PLAY_NEVER_HOMES",
+  "source_baseline": "ORYN_STUDIO_HOME_REUSE_FULL_REPLACEMENT_20261213.zip",
+  "old_file_count": 802,
+  "byte_identical_original_count": 797,
+  "changed_existing_files": [
+    {
+      "path": "frontend/v2-native/oryn-v2-live.js",
+      "old_sha256": "9935a5f6be97f342f4da49333868102db809bccefa9bc603e095f2fc7da764ee",
+      "new_sha256": "0b4f7d909e80f634e9b50f9f96d18f9636a660ce58eb5e8b103fcc8ecd640315"
+    },
+    {
+      "path": "static/dist/oryn-v2-live.js",
+      "old_sha256": "9935a5f6be97f342f4da49333868102db809bccefa9bc603e095f2fc7da764ee",
+      "new_sha256": "0b4f7d909e80f634e9b50f9f96d18f9636a660ce58eb5e8b103fcc8ecd640315"
+    },
+    {
+      "path": "tests/motion_contract/test_oryn_studio_queue_actions.py",
+      "old_sha256": "f70c1f854ae0efc6e2161d60b065ca6d3049aa68601cfcbaf4af8bd324f3735b",
+      "new_sha256": "0e3675b5b9a482afb71499ae85b08720e21572b7a805112147d3981f4a5bc3c1"
+    },
+    {
+      "path": "tests/ui/test_startup_home_session_reuse.cjs",
+      "old_sha256": "b7aef3bf1ce9daeef37565133c1388fd21770c37a1c69c7f2f4d8c2d882da620",
+      "new_sha256": "8889e04c3097ec7f8a7af5e6328c8e2f321456725c7cbfc5b9973ea7b392a22c"
+    },
+    {
+      "path": "tests/ui/test_startup_home_session_reuse.py",
+      "old_sha256": "fb7aeddbf5103bc272d4eb23cc893214612ca594b71592972aa8e8df735b2875",
+      "new_sha256": "7120519711d11a0cd903b0a877069e46e7073f1eb07494ebc77983fe313b50ca"
+    }
+  ],
+  "new_files": [
+    "ORYN_STUDIO_PLAY_NEVER_HOMES_RELEASE_20261213.md",
+    "tests/ui/test_play_never_homes_source.py",
+    "ORYN_STUDIO_PLAY_NEVER_HOMES_SOURCE_MANIFEST_20261213.json"
+  ],
+  "protected_paths": [
+    {
+      "path": "main.py",
+      "sha256": "bca695e4a58d6b5975ab713852a9006ebdbf58c6184f532650cf4e5845ba5ca0"
+    },
+    {
+      "path": "modules/connection/connection_manager.py",
+      "sha256": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0"
+    },
+    {
+      "path": "modules/core/pattern_manager.py",
+      "sha256": "085ec4cd80ac75b3053308075ed6514ed7b82156c43c029aadf29f59c6effed2"
+    },
+    {
+      "path": "modules/core/state.py",
+      "sha256": "4eb6d05497878e55e75519a1abd86a904296cbf0e6e67888166e268775d44c38"
+    },
+    {
+      "path": "frontend/v2-native/index.html",
+      "sha256": "6c3765a9920decb239d4eb9ad006ef441be71985032bc3155b83e79095af5232"
+    },
+    {
+      "path": "frontend/v2-native/oryn-v2.css",
+      "sha256": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75"
+    },
+    {
+      "path": "static/dist/index.html",
+      "sha256": "6c3765a9920decb239d4eb9ad006ef441be71985032bc3155b83e79095af5232"
+    },
+    {
+      "path": "static/dist/oryn-v2.css",
+      "sha256": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75"
+    }
+  ],
+  "offline_tests": "173 prior suite PASS + new test pending",
+  "pi_hardware": "NOT_TESTED",
+  "compatibility": "frontend only; changed source-contract tests"
+}

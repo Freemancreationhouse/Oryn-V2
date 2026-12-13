@@ -651,46 +651,43 @@ async function refreshStatus(){try{S.serial=await api('/serial_status')}catch(e)
 // A stale websocket snapshot must never cause a second mechanical-stop seek.
 // Only the backend can attest controller HOME completion. Sensorless HOME still
 // requires ONE real physical-center observation; it is never auto-certified.
+// Run/Play is a NON-HOMING operation. A completed startup HOME is reusable
+// for this controller session once the physical center has been observed.
+// No pattern-launch path may send /send_home: a missing/uncertain reference
+// blocks Play rather than unexpectedly crashing into the mechanical stop.
 async function supervisedHomeIfNeeded(){
  if(!connected()){message('Controller disconnected. Connect before drawing.',true);return false}
  if(isRunning()){message('Movement is still active. Wait for Idle.',true);return false}
  try{
-  let ref=await api('/api/motion/reference-status');
+  const ref=await api('/api/motion/reference-status');
   if(ref?.connected!==true){message('Controller disconnected. Connect before drawing.',true);return false}
-  // An up-to-date backend session reference wins over an old UI status packet.
-  if(ref.physical_home_verified===true&&!ref.position_uncertain){
+  if(ref.position_uncertain===true){
+   message('Position reference lost after interrupted/unconfirmed motion. Play will NOT auto-HOME. Use Calibration → HOME under supervision.',true);
+   return false;
+  }
+  if(ref.physical_home_verified===true){
    S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
    return true;
   }
-  // The startup hard-stop HOME has ALREADY run: never issue another /send_home.
-  // This branch is safe only if the last HOME succeeded in this same process,
-  // logical rho is at center, and no interrupted/unacknowledged motion exists.
-  const reusableHome=ref.home_reported_success===true&&!ref.position_uncertain
+  // Sensorless startup HOME reports success but cannot measure the actual ball.
+  // Confirm the real center ONCE, with no additional motor movement.
+  const startupHomed=ref.home_reported_success===true
    && ref.current_rho!==null&&ref.current_rho!==undefined
    && Number.isFinite(Number(ref.current_rho))
    && Math.abs(Number(ref.current_rho))<=0.02;
-  if(!reusableHome){
-   if(!confirm('HOME is not currently established. This will physically run HOME once. Stay by STOP and confirm the path is clear. Continue?'))return false;
-   const homed=await api('/send_home',{});
-   if(homed?.success!==true)throw Error('Controller did not complete HOME');
-   ref=await api('/api/motion/reference-status');
-   if(ref?.connected!==true||ref?.home_reported_success!==true
-      ||ref?.position_uncertain||ref?.current_rho===null||ref?.current_rho===undefined
-      ||!Number.isFinite(Number(ref?.current_rho))
-      ||Math.abs(Number(ref.current_rho))>0.02)
-    throw Error('HOME is not stable. Do not start drawing.');
+  if(!startupHomed){
+   message('HOME has not been established in this controller session. Play will NOT move HOME. Go to Calibration, run supervised HOME and confirm the actual center.',true);
+   return false;
   }
-  // Sensorless motors/GRBL cannot measure where the physical ball ended.
-  // This asks for observation, NOT another HOME movement.
-  if(!confirm('The HOME movement has already finished. Is the ball physically at the true CENTER? Confirm once for this controller session; no new HOME movement will run.')){
-   message('HOME is complete, but the physical center remains unconfirmed. No second HOME was issued.',true);
+  if(!confirm('The startup HOME movement has already finished. Is the ball physically at the true CENTER? Confirm once; Play will NOT repeat HOME.')){
+   message('Center confirmation is pending. No HOME command was sent.',true);
    return false;
   }
   const confirmed=await api('/api/motion/confirm-home',{confirmed_center:true});
-  if(confirmed?.success!==true)throw Error('Physical center verification was not accepted');
+  if(confirmed?.success!==true)throw Error('Physical center confirmation was not accepted');
   S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
   return true;
- }catch(e){message('HOME reference / start blocked: '+e.message,true);await refreshStatus();return false}
+ }catch(e){message('Start blocked — position reference: '+e.message,true);await refreshStatus();return false}
 }
 function requiresSafeRun(label){if(!connected()){message('Controller not connected: use Calibration → Connect first.',true);return false}if(isRunning()){message('Controller is busy; stop/finish current execution first.',true);return false}if(!S.status?.physical_home_verified){message('HOME unverified. In Motion run supervised HOME and visually confirm the real CENTER before drawing.',true);return false}if(S.status?.position_uncertain){message('Controller position uncertain: HOME again before any movement.',true);return false}if(!S.status?.theta_calibrated||!S.status?.rho_calibrated){message('Theta and radial calibration must both be saved and verified before physical drawing.',true);return false}return true;}
 async function safePrepareAndRun(kind){
