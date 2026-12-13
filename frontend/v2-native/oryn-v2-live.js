@@ -150,6 +150,53 @@ function svgFor(coords,rotation=0,progress=1){if(!Array.isArray(coords)||!coords
 // CP2K - Visualized *reported/queued* THR waypoints. No GRBL position sensor is implied.
 // The motion engine, controller settings and kinematics are untouched.
 const LIVE={file:'',loading:'',points:[],path:'',cumulative:[],length:0,displayed:0,target:0,animation:null,lastTick:0,lastReport:0,statusSeen:false,requestToken:0};
+// ONE visual sand-table model shared by Home, Pattern Studio and Lighting.
+// This is a renderer of backend-REPORTED waypoint execution, not a sensor feed.
+// Do not fill it with the selected gallery pattern or write machine state here.
+const TABLE_SURFACE={marks:[],limit:18};
+function sharedTableCaption(){return activePattern()?'Drawing · controller-reported':TABLE_SURFACE.marks.length||tableDrawnLength()>0?'Last reported drawing · estimated':'Clean-sand preview · no pattern drawn';}
+function tableIsCleaning(file){return /(?:^|\/)(?:clear|clean)[^/]*\.thr$/i.test(String(file||''));}
+function tableTraceMark(path,length,drawn,archived=false){
+ if(!path||!(length>0))return '';
+ const rest=Math.max(0,length-Math.min(length,drawn));
+ const dashed=`stroke-dasharray="${length.toFixed(3)}" stroke-dashoffset="${rest.toFixed(3)}"`;
+ const active=archived?'':' oryn-table-live-trace';
+ return `<g class="oryn-table-engraving${active}" data-table-length="${length.toFixed(3)}"><path class="oryn-ref-sand-shadow" d="${path}" ${dashed}/><path class="oryn-ref-sand-groove" d="${path}" ${dashed}/><path class="oryn-ref-sand-highlight" d="${path}" ${dashed}/></g>`;
+}
+function tableDrawnLength(){
+ if(!LIVE.points.length||!(LIVE.length>0))return 0;
+ return Math.max(0,Math.min(LIVE.length,waypointPosition(LIVE.displayed)[2]));
+}
+function tableKeepPrevious(){
+ if(!LIVE.path||!(LIVE.length>0))return;
+ const drawn=LIVE.points.length&&LIVE.length>0?waypointPosition(Math.max(LIVE.displayed,LIVE.target))[2]:0;
+ if(drawn<=0)return;
+ TABLE_SURFACE.marks.push({path:LIVE.path,length:LIVE.length,drawn});
+ if(TABLE_SURFACE.marks.length>TABLE_SURFACE.limit)TABLE_SURFACE.marks.shift();
+}
+function tableMarkup(){
+ const old=TABLE_SURFACE.marks.map(x=>tableTraceMark(x.path,x.length,x.drawn,true)).join('');
+ const live=tableTraceMark(LIVE.path,LIVE.length,tableDrawnLength(),false);
+ const point=LIVE.points.length?waypointPosition(LIVE.displayed):null;
+ const ball=point?`<circle class="oryn-table-reported-ball" cx="${point[0].toFixed(3)}" cy="${point[1].toFixed(3)}" r="2.2" opacity="${tableDrawnLength()>0?1:0}"/>`:'';
+ return `<svg viewBox="-105 -105 210 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="oryn-table-paths">${old}${live}${ball}</g></svg>`;
+}
+function paintSharedTable(){
+ // Lightweight SVG attribute updates during every animation frame. Never
+ // reconstruct the image or SVG tree on each progress tick (Pi friendly).
+ const drawn=tableDrawnLength(),rest=Math.max(0,LIVE.length-drawn);
+ document.querySelectorAll('.oryn-table-live-trace path').forEach(el=>el.setAttribute('stroke-dashoffset',rest.toFixed(3)));
+ const q=LIVE.points.length?waypointPosition(LIVE.displayed):null;
+ document.querySelectorAll('.oryn-table-reported-ball').forEach(el=>{
+  if(!q||!(drawn>0)){el.setAttribute('opacity','0');return;}
+  el.setAttribute('cx',q[0].toFixed(3));el.setAttribute('cy',q[1].toFixed(3));el.setAttribute('opacity','1');
+ });
+ document.querySelectorAll('[data-oryn-table-caption]').forEach(x=>{
+  const current=sharedTableCaption();
+  if(x.textContent!==current)x.textContent=current;
+ });
+}
+
 function activePattern(){return !!(S.status?.current_file&&(S.status?.is_running||S.status?.is_paused));}
 function liveFileName(){return leaf(S.status?.current_file||LIVE.file||'');}
 function pointsForLive(coords){
@@ -192,6 +239,7 @@ function paintLive(){
  const pct=(p&&Number.isFinite(Number(p.current))&&Number(p.total)>0)?Math.max(0,Math.min(100,100*Number(p.current)/Number(p.total))):null;
  const value=document.getElementById('oryn-live-pct'),bar=document.getElementById('oryn-live-bar');
  if(value)value.textContent=pct!==null?pct.toFixed(1)+'%':'—';if(bar)bar.style.width=(pct||0)+'%';
+ paintSharedTable();
  const footer=document.getElementById('oryn-live-footer-progress');
  if(footer)footer.textContent=activePattern()?(pct!==null?pct.toFixed(1)+'% reported (not physical feedback)':'Running · awaiting progress'):'No physical position feedback';
 }
@@ -218,7 +266,13 @@ async function ensureLiveFile(){
  const file=S.status?.current_file;if(!file||!activePattern())return;
  const name=leaf(file);if(!name)return;
  if(LIVE.file!==name){
+  // Keep the visible trace already reported before this pattern, including
+  // consecutive playlist items. Cleaning starts a new virtual sand surface.
+  if(tableIsCleaning(name))TABLE_SURFACE.marks=[];
+  else tableKeepPrevious();
+  if(LIVE.animationFrame)cancelAnimationFrame(LIVE.animationFrame);
   LIVE.file=name;LIVE.points=[];LIVE.cumulative=[];LIVE.path='';LIVE.length=0;LIVE.target=0;LIVE.displayed=0;LIVE.animation=null;LIVE.lastReport=0;
+  // A selected gallery design must never be painted onto the live sand.
   S.view='live';draw();
  }
  if(LIVE.points.length||LIVE.loading===name)return;
@@ -238,12 +292,25 @@ function receiveLiveStatus(next){
  const old=S.status,oldRun=!!old?.is_running,oldFile=leaf(old?.current_file||''),oldPause=!!old?.is_paused;
  S.status=next;
  const nowRun=!!next?.is_running,nowFile=leaf(next?.current_file||''),nowPause=!!next?.is_paused;
+ // A new execution of the same pattern is a new drawing, not a reset of
+ // the entire table. Wait for real progress before showing the new trace.
+ if(nowRun&&!oldRun&&nowFile&&nowFile===LIVE.file&&LIVE.points.length){
+  tableKeepPrevious();
+  if(tableIsCleaning(nowFile))TABLE_SURFACE.marks=[];
+  LIVE.file='';LIVE.loading='';LIVE.requestToken++;LIVE.points=[];LIVE.path='';LIVE.cumulative=[];LIVE.length=0;LIVE.displayed=0;LIVE.target=0;LIVE.animation=null;
+ }
+ // At completion/STOP show only the latest controller-reported waypoint,
+ // rather than falsely jumping to the end of the selected pattern.
+ if(oldRun&&!nowRun&&LIVE.points.length){
+  if(LIVE.animationFrame)cancelAnimationFrame(LIVE.animationFrame);
+  LIVE.displayed=Math.max(LIVE.displayed,LIVE.target);LIVE.animation=null;
+ }
  // The original listener omitted progress-only updates; render state changes and update the live overlay on every message.
  const changed=oldRun!==nowRun||oldFile!==nowFile||oldPause!==nowPause||old?.connection_status!==next?.connection_status||old?.is_homing!==next?.is_homing||JSON.stringify(old?.playlist?.files||[])!==JSON.stringify(next?.playlist?.files||[])||old?.physical_home_verified!==next?.physical_home_verified||old?.position_uncertain!==next?.position_uncertain||old?.last_position_check!==next?.last_position_check;
  if(changed)draw();
  if(activePattern())void ensureLiveFile();
  if(changed&&S.page==='home'&&next?.playlist?.files?.length){const p=next.playlist.files[next.playlist.current_index+1];if(p)void ensureNextPreview(p);}
- acceptReportedProgress();paintLive();
+ acceptReportedProgress();paintLive();paintSharedTable();
  const detail=document.querySelector('.oryn-v2-execution-detail');if(detail)detail.textContent=leaf(next?.current_file)||'No active pattern';
 }
 function panel(inner,extra=''){return `<section class="oryn-v2-panel ${extra}">${inner}</section>`}
@@ -332,12 +399,10 @@ function patternTile(p,mode='library'){
  const pathName=E(p.path), selected=S.selected?.path===p.path;
  return `<article class="oryn-ref-design-tile ${selected?'selected':''}"><button type="button" class="oryn-ref-design-preview" data-action="choose-pattern" data-path="${pathName}" title="Preview ${E(p.name)}">${patternImage(p)}<span class="oryn-ref-pattern-name">${E(p.name)}</span></button><div class="oryn-ref-design-buttons"><button type="button" data-action="pattern-queue" data-path="${pathName}" aria-label="Add ${E(p.name)} to queue">+ Queue</button><button type="button" data-action="pattern-next" data-path="${pathName}" aria-label="Play ${E(p.name)} next">▶ Next</button></div></article>`;
 }
-function sandScene(coords,rotation=0){
- const valid=Array.isArray(coords)?coords:[],skip=Math.max(1,Math.ceil(valid.length/5000)),pathData=[];
- for(let i=0;i<valid.length;i+=skip){const q=valid[i];if(!Array.isArray(q)||!Number.isFinite(q[0])||!Number.isFinite(q[1])||q[1]<0||q[1]>1)continue;const a=q[0]+rotation*Math.PI/180;pathData.push((pathData.length?'L':'M')+(90*q[1]*Math.cos(a)).toFixed(2)+' '+(90*q[1]*Math.sin(a)).toFixed(2));}
- if(skip>1&&valid.length){const q=valid[valid.length-1];if(Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1])&&q[1]>=0&&q[1]<=1){const a=q[0]+rotation*Math.PI/180;pathData.push('L'+(90*q[1]*Math.cos(a)).toFixed(2)+' '+(90*q[1]*Math.sin(a)).toFixed(2))}}
- const d=pathData.join(' ');
- return `<div class="oryn-ref-sand" style="${lightCss()}" role="img" aria-label="Illustrated sand-table appearance using selected THR geometry (not a physical camera feed)"><img src="/static/oryn-sand-table.png" alt=""/><svg viewBox="-105 -105 210 210" preserveAspectRatio="xMidYMid meet"><path class="oryn-ref-sand-shadow" d="${d}"/><path class="oryn-ref-sand-groove" d="${d}"/><path class="oryn-ref-sand-highlight" d="${d}"/></svg></div>`;
+function sandScene(){
+ // This SINGLE renderer is reused by Home, Studio and Lighting. The real
+ // artwork thumbnail remains separate in the Library/vector preview.
+ return `<div class="oryn-ref-sand oryn-shared-live-table" style="${lightCss()}" role="img" aria-label="Live virtual sand table: backend-reported drawing trace and lighting, not a physical camera"><img src="/static/oryn-sand-table.png" alt=""/>${tableMarkup()}</div>`;
 }
 function queueVisualPanel(){
  const playlist=S.status?.playlist,files=Array.isArray(playlist?.files)?playlist.files:[];
@@ -375,9 +440,9 @@ function home(){
   <div class="oryn-ref-selectedcard"><div class="oryn-ref-selected-thumb">${patternImage(S.selected?.path,true)}</div><div><small>Current Design</small><strong>${E(name)}</strong></div><button data-action="nav" data-page="gallery" aria-label="Choose another design">›</button></div>
   <div class="oryn-ref-infocard"><div><span>◎</span><label>Waypoints</label><b>${S.coords.length.toLocaleString()}</b></div><div><span>◴</span><label>Drawing</label><b>${running?'Active':'Ready to preview'}</b></div><div><span>⌖</span><label>Position</label><b>${ready?'Verified':'Needs HOME'}</b></div></div>
  </section>
- <section class="oryn-ref-center"><div class="oryn-ref-sand-scene">${sandScene(S.coords,S.rotation)}<div class="oryn-ref-zoomrail"><button data-action="nav" data-page="studio" title="Open Pattern Studio">⛶</button><button data-action="nav" data-page="gallery" title="Choose pattern">⊕</button><button data-action="nav" data-page="motion" title="Calibration">⟳</button></div></div>
+ <section class="oryn-ref-center"><div class="oryn-ref-sand-scene">${sandScene()}<div class="oryn-ref-zoomrail"><button data-action="nav" data-page="studio" title="Open Pattern Studio">⛶</button><button data-action="nav" data-page="gallery" title="Choose pattern">⊕</button><button data-action="nav" data-page="motion" title="Calibration">⟳</button></div></div>
   <div class="oryn-ref-playback"><button data-action="nav" data-page="sequence" title="Go to queue">◂◂</button><button data-action="nav" data-page="gallery" title="Choose another pattern">◂</button><button class="oryn-ref-play-primary" data-action="smart-start" title="Start drawing">▶</button><button data-action="stop" title="Stop drawing">■</button><button data-action="nav" data-page="sequence" title="Play next">▸▸</button></div>
-  <div class="oryn-ref-preview-disclaimer">Illustrated path preview · Live execution reports controller waypoints, not measured ball position</div>
+  <div class="oryn-ref-preview-disclaimer"><span data-oryn-table-caption>${E(sharedTableCaption())}</span> · Controller waypoints, not measured ball position</div>
  </section>
  <section class="oryn-ref-home-right">
   <div class="oryn-ref-box oryn-ref-machine"><div class="oryn-ref-box-head"><b>Machine Status</b><span class="${ready?'oryn-ref-ready':'oryn-ref-alert'}">● ${connected()?(ready?'Connected':'Check HOME'):'Disconnected'}</span></div><div class="oryn-ref-machine-body"><div class="oryn-ref-machine-icon">◎</div><div><strong>${running?'Drawing':ready?'Idle':'Standby'}</strong><small>${running?'Running selected pattern':ready?'Ready to draw':'Verify position before drawing'}</small></div></div></div>
@@ -393,7 +458,7 @@ function gallery(){const list=S.gallery.slice(0,S.active||60);return `<div class
 function studio(){const list=S.gallery.slice(0,24);return `<div class="oryn-ref-studio">
  <div class="oryn-ref-studio-top"><div class="oryn-ref-studio-modes"><button data-action="view-art" class="${S.view==='artwork'?'active':''}">✎ Design</button><button data-action="view-live" class="${S.view==='live'?'active':''}">◉ Live Path</button><button data-action="smart-start">▶ Execute</button></div><div class="oryn-ref-studio-actions"><button data-action="choose-upload">↑ Import THR</button><button data-action="nav" data-page="gallery">▦ Pattern Library</button></div></div>
  <div class="oryn-ref-studio-work">
- <section class="oryn-ref-studio-main oryn-ref-box"><div class="oryn-ref-box-head"><b>${E(S.selected?.name||'Select a pattern')}</b><span>${S.coords.length.toLocaleString()} points</span></div><div class="oryn-ref-dualcanvas"><div class="oryn-ref-vector"><div class="oryn-ref-vtitle">VECTOR PREVIEW</div>${showActiveOrPreview(S.coords,S.rotation)}</div><div class="oryn-ref-sandview"><div class="oryn-ref-vtitle">SAND TABLE · LIGHTING SYNC</div>${sandScene(S.coords,S.rotation)}</div></div><div class="oryn-ref-under-preview"><span>◉ THR path preview</span><span>Size · Physical calibration</span><span>Motion not initiated by preview</span></div><div class="oryn-ref-inline-actions">${action('smart-start','▶ Start Drawing','primary')}${patternActions(S.selected?.path)}${action('stop','■ Stop','danger')}</div></section>
+ <section class="oryn-ref-studio-main oryn-ref-box"><div class="oryn-ref-box-head"><b>${E(S.selected?.name||'Select a pattern')}</b><span>${S.coords.length.toLocaleString()} points</span></div><div class="oryn-ref-dualcanvas"><div class="oryn-ref-vector"><div class="oryn-ref-vtitle">VECTOR PREVIEW</div>${showActiveOrPreview(S.coords,S.rotation)}</div><div class="oryn-ref-sandview"><div class="oryn-ref-vtitle">LIVE TABLE · LIGHTING SYNC</div>${sandScene()}</div></div><div class="oryn-ref-under-preview"><span>◉ <span data-oryn-table-caption>${E(sharedTableCaption())}</span></span><span>Size · Physical calibration</span><span>Motion not initiated by preview</span></div><div class="oryn-ref-inline-actions">${action('smart-start','▶ Start Drawing','primary')}${patternActions(S.selected?.path)}${action('stop','■ Stop','danger')}</div></section>
  <section class="oryn-ref-studio-sidebar"><div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Drawing Control</b></div>${details([['Design',S.selected?.name||'—'],['Points',String(S.coords.length)],['Controller',connected()?'Connected':'Offline']])}<label class="oryn-studio-smalllabel">Preview rotation</label><input type="range" id="rotate-preview" min="0" max="270" step="90" value="${S.rotation}"/><p class="oryn-studio-tiny">Preview rotation only; motor commands unchanged.</p><label class="oryn-studio-smalllabel">Surface preparation</label><select id="pre-execution" class="oryn-v2-input"><option value="none">None</option><option value="adaptive">Adaptive cleaning</option><option value="clear_from_in">From center</option><option value="clear_from_out">From outer edge</option></select></div>
  ${studioLightBridge()}
  <div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Machine Status</b></div>${safety()}<button data-action="nav" data-page="motion" class="oryn-ref-sidebar-button">Open calibration →</button></div>
@@ -435,7 +500,7 @@ function light(){
  return `<div class="oryn-lx-dashboard">
  <section class="oryn-lx-hero oryn-ref-box">
   <div class="oryn-lx-heading"><div><span class="oryn-lx-kicker">LIGHTING STUDIO</span><h2>Shape the atmosphere.</h2><p>Ambient light designed around your sand art.</p></div><div class="oryn-lx-live ${ORYN_LIGHT.connected?'is-online':''}"><span>●</span>${E(ORYN_LIGHT.connected?'LIVE DEVICE':'NO LIGHT CONNECTION')}</div></div>
-  <div class="oryn-lx-scene">${sandScene(S.coords,S.rotation)}<div class="oryn-lx-device-caption"><strong>YOUR SAND TABLE</strong><span data-oryn-led-state>${E(lightLabel())}</span></div></div>
+  <div class="oryn-lx-scene">${sandScene()}<div class="oryn-lx-device-caption"><strong>YOUR SAND TABLE</strong><span data-oryn-led-state>${E(lightLabel())}</span></div></div>
   <div class="oryn-lx-powerbar"><span>${E(ORYN_LIGHT.message||'Connect your LED controller')}</span><div class="oryn-lx-power-actions"><button data-action="led-check">↻ Sync</button><button data-action="led-off">◯ Off</button><button data-action="led-on" class="primary">☀ On</button></div></div>
   <p class="oryn-lx-disclaimer">Colours and brightness reflect controller reports when available. Dynamic animation is an approximate preview; it is not a camera feed.</p>
  </section>

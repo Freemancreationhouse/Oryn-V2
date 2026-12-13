@@ -1,0 +1,31 @@
+{
+  "release": "ORYN_STUDIO_SHARED_LIVE_TABLE_20261213",
+  "derived_from": "ORYN_STUDIO_LOCKED_OPTION_B_COMPLETE_REPLACEMENT_LIGHTING_EFFECTS_20261213.zip",
+  "change_scope": "frontend only; motor/calibration/GRBL/lighting backend unchanged",
+  "baseline_entries_preserved": 784,
+  "modified_existing_files": [
+    "frontend/v2-native/oryn-v2-live.js",
+    "static/dist/oryn-v2-live.js",
+    "frontend/v2-native/index.html",
+    "static/dist/index.html"
+  ],
+  "added_files": [
+    "ORYN_STUDIO_SHARED_LIVE_TABLE_UI_ONLY_RELEASE_20261213.md",
+    "tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "baseline_modified_hashes": {
+    "frontend/v2-native/oryn-v2-live.js": "048b4d1a5d371904b605b171e4fc28b039a87cfdb246c4bb50e6ccf6727d201b",
+    "static/dist/oryn-v2-live.js": "048b4d1a5d371904b605b171e4fc28b039a87cfdb246c4bb50e6ccf6727d201b",
+    "frontend/v2-native/index.html": "8ad3eca72e03040f3afa273d2830d2b7e2a3b3eca58ee224343fc9ea430c9e06",
+    "static/dist/index.html": "8ad3eca72e03040f3afa273d2830d2b7e2a3b3eca58ee224343fc9ea430c9e06"
+  },
+  "new_hashes": {
+    "frontend/v2-native/oryn-v2-live.js": "ac6c89e12b8a3a369a7f2fd267277344ac427eedf7a77a19fe7dd8a304312df8",
+    "static/dist/oryn-v2-live.js": "ac6c89e12b8a3a369a7f2fd267277344ac427eedf7a77a19fe7dd8a304312df8",
+    "frontend/v2-native/index.html": "3df5a1351d15eae3fccc66cea4b0e69bcea92529fbc891bbe84dd5d14feb4e1d",
+    "static/dist/index.html": "3df5a1351d15eae3fccc66cea4b0e69bcea92529fbc891bbe84dd5d14feb4e1d",
+    "ORYN_STUDIO_SHARED_LIVE_TABLE_UI_ONLY_RELEASE_20261213.md": "aed2b9a32a1e4cd6db6cf4274e548b56b7c4456ac77477b06af8030c60e6160e",
+    "tests/ui/test_shared_virtual_table_source.py": "a30058d70b26c1f1ab0ed9eedcd7e65a47962dc364d8f5fa230eaf5d78b3c12d"
+  },
+  "verified_tests": "160/160 pytest tests/motion_contract + tests/ui; browser simulated state transitions PASS; native Pi pending"
+}
