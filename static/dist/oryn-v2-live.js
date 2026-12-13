@@ -319,7 +319,7 @@ function panel(inner,extra=''){return `<section class="oryn-v2-panel ${extra}">$
 const action=(key,title,kind='')=>`<button class="oryn-v2-action ${kind}" data-action="${key}">${title}</button>`;
 const details=arr=>arr.map(([k,v])=>`<div class="oryn-v2-detail"><span>${E(k)}</span><strong>${E(v)}</strong></div>`).join('');
 const warning=txt=>`<div class="oryn-v2-warning">${txt}</div>`;
-function safety(){const verified=!!(S.status?.physical_home_verified&&!S.status?.position_uncertain&&connected());return `<div class="oryn-v2-session-reference ${verified?'ok':'warn'}" role="status"><b>${verified?'✓ HOME verified for this session':'⚠ HOME not verified'}</b><small>${verified?'You may run another pattern without a repeated checkbox. ORYN retains commanded position while the controller reference stays reliable.':'Go to Motion → run supervised HOME → visually confirm the real center before drawing.'}</small></div>`;}
+function safety(){const verified=!!(S.status?.physical_home_verified&&!S.status?.position_uncertain&&connected());const homed=!!(connected()&&(S.serial?.home_reported_success===true||S.status?.homing_success===true)&&!(S.serial?.position_uncertain||S.status?.position_uncertain));const center=Number(S.serial?.current_rho??S.status?.current_rho);const readyToConfirm=!verified&&homed&&Number.isFinite(center)&&Math.abs(center)<=0.02;return `<div class="oryn-v2-session-reference ${verified?'ok':'warn'}" role="status"><b>${verified?'✓ HOME verified for this session':readyToConfirm?'◉ HOME completed — center confirmation pending':'⚠ HOME not verified'}</b><small>${verified?'You may run another pattern without a repeated checkbox. ORYN retains commanded position while the controller reference stays reliable.':readyToConfirm?'The motor HOME already finished. Start asks only to confirm the real center once; it will NOT move HOME again.':'Go to Motion → run supervised HOME → visually confirm the real center before drawing.'}</small></div>`;}
 function readiness(){return `${details([['Controller',connected()?'Connected':'Not connected'],['Motor state',S.status?.is_running?'Executing':S.status?.is_homing?'Homing':S.status?.is_paused?'Paused':'Idle / not verified'],['Theta calibration',S.status?.theta_calibrated?'Saved':'Not reported as calibrated'],['Radial calibration',S.status?.rho_calibrated?'Saved':'Not reported as calibrated'],['Home result',S.status?.homing_success===true?'Reported successful':S.status?.homing_success===false?'Failed / requires attention':'Not confirmed'],['Current radius (reported)',num(S.status?.current_rho)]])}`}
 function nextUpPath(p){return S.patterns.find(x=>leaf(x.path)===leaf(p))?.path||p;}
 function nextUpArt(p){
@@ -647,26 +647,50 @@ async function loadThumbnails(){
 }
 function recolor(src){return new Promise(resolve=>{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);const pixels=ctx.getImageData(0,0,c.width,c.height),b=pixels.data;for(let i=0;i<b.length;i+=4){if(b[i+3]&&b[i]<=35&&b[i+1]<=35&&b[i+2]<=35){b[i]=236;b[i+1]=208;b[i+2]=164;b[i+3]=Math.min(255,Math.round(b[i+3]*2.8))}}ctx.putImageData(pixels,0,0);resolve(c.toDataURL('image/webp',.9))}catch{resolve(src)}};im.onerror=()=>resolve(src);im.src=src})}
 async function refreshStatus(){try{S.serial=await api('/serial_status')}catch(e){S.serial={connected:false,port:null}}if(S.page==='motion')await loadPortsAndCal();else draw()}
-// First start prepares HOME if necessary; a verified controller session never
-// repeats it between correctly completed designs. This intentionally does NOT
-// run blind sensorless homing just because the user opened the app.
+// Reuse a HOME that already completed during THIS controller session.
+// A stale websocket snapshot must never cause a second mechanical-stop seek.
+// Only the backend can attest controller HOME completion. Sensorless HOME still
+// requires ONE real physical-center observation; it is never auto-certified.
 async function supervisedHomeIfNeeded(){
- if(S.status?.physical_home_verified&&!S.status?.position_uncertain)return true;
- if(!confirm('First Start: ORYN needs HOME after a restart, reconnect, or uncertain motion. The motors will move. Confirm the ball is clear, stay beside STOP/power, and run HOME?'))return false;
+ if(!connected()){message('Controller disconnected. Connect before drawing.',true);return false}
+ if(isRunning()){message('Movement is still active. Wait for Idle.',true);return false}
  try{
-  const homed=await api('/send_home',{});
-  if(homed?.success!==true)throw Error('Controller did not confirm HOME');
-  const ref=await api('/api/motion/reference-status');
-  if(ref?.home_reported_success!==true||ref?.position_uncertain)throw Error('HOME reference not stable. Check Calibration.');
-  if(!confirm('HOME completed. Visually verify the ball is at the physical CENTER before starting the design. Is it correctly centered?')){
-   message('HOME performed. Drawing blocked until the real center is confirmed.',true);
-   await refreshStatus();return false;
+  let ref=await api('/api/motion/reference-status');
+  if(ref?.connected!==true){message('Controller disconnected. Connect before drawing.',true);return false}
+  // An up-to-date backend session reference wins over an old UI status packet.
+  if(ref.physical_home_verified===true&&!ref.position_uncertain){
+   S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
+   return true;
+  }
+  // The startup hard-stop HOME has ALREADY run: never issue another /send_home.
+  // This branch is safe only if the last HOME succeeded in this same process,
+  // logical rho is at center, and no interrupted/unacknowledged motion exists.
+  const reusableHome=ref.home_reported_success===true&&!ref.position_uncertain
+   && ref.current_rho!==null&&ref.current_rho!==undefined
+   && Number.isFinite(Number(ref.current_rho))
+   && Math.abs(Number(ref.current_rho))<=0.02;
+  if(!reusableHome){
+   if(!confirm('HOME is not currently established. This will physically run HOME once. Stay by STOP and confirm the path is clear. Continue?'))return false;
+   const homed=await api('/send_home',{});
+   if(homed?.success!==true)throw Error('Controller did not complete HOME');
+   ref=await api('/api/motion/reference-status');
+   if(ref?.connected!==true||ref?.home_reported_success!==true
+      ||ref?.position_uncertain||ref?.current_rho===null||ref?.current_rho===undefined
+      ||!Number.isFinite(Number(ref?.current_rho))
+      ||Math.abs(Number(ref.current_rho))>0.02)
+    throw Error('HOME is not stable. Do not start drawing.');
+  }
+  // Sensorless motors/GRBL cannot measure where the physical ball ended.
+  // This asks for observation, NOT another HOME movement.
+  if(!confirm('The HOME movement has already finished. Is the ball physically at the true CENTER? Confirm once for this controller session; no new HOME movement will run.')){
+   message('HOME is complete, but the physical center remains unconfirmed. No second HOME was issued.',true);
+   return false;
   }
   const confirmed=await api('/api/motion/confirm-home',{confirmed_center:true});
   if(confirmed?.success!==true)throw Error('Physical center verification was not accepted');
   S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
   return true;
- }catch(e){message('HOME / start blocked: '+e.message,true);await refreshStatus();return false;}
+ }catch(e){message('HOME reference / start blocked: '+e.message,true);await refreshStatus();return false}
 }
 function requiresSafeRun(label){if(!connected()){message('Controller not connected: use Calibration → Connect first.',true);return false}if(isRunning()){message('Controller is busy; stop/finish current execution first.',true);return false}if(!S.status?.physical_home_verified){message('HOME unverified. In Motion run supervised HOME and visually confirm the real CENTER before drawing.',true);return false}if(S.status?.position_uncertain){message('Controller position uncertain: HOME again before any movement.',true);return false}if(!S.status?.theta_calibrated||!S.status?.rho_calibrated){message('Theta and radial calibration must both be saved and verified before physical drawing.',true);return false}return true;}
 async function safePrepareAndRun(kind){

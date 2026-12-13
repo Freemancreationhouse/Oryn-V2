@@ -1,0 +1,37 @@
+{
+  "release": "ORYN_STUDIO_STARTUP_HOME_SESSION_REUSE_20261213",
+  "baseline_archive": "ORYN_STUDIO_SINGLE_VIEW_TOGGLE_FULL_REPLACEMENT_20261213.zip",
+  "verification": "OFFLINE_ONLY_Pi_hardware_pending",
+  "original_file_count": 798,
+  "original_byte_identical_count": 796,
+  "modified_existing_source_files": [
+    {
+      "path": "frontend/v2-native/oryn-v2-live.js",
+      "sha256_before": "cf0bc99b329e601fd59357374bd719d3e6b0f043f85dcd39b88e4c25d7adb1a6",
+      "sha256_after": "9935a5f6be97f342f4da49333868102db809bccefa9bc603e095f2fc7da764ee"
+    },
+    {
+      "path": "static/dist/oryn-v2-live.js",
+      "sha256_before": "cf0bc99b329e601fd59357374bd719d3e6b0f043f85dcd39b88e4c25d7adb1a6",
+      "sha256_after": "9935a5f6be97f342f4da49333868102db809bccefa9bc603e095f2fc7da764ee"
+    }
+  ],
+  "added_test_and_release_files": [
+    "tests/ui/test_startup_home_session_reuse.py",
+    "tests/ui/test_startup_home_session_reuse.cjs",
+    "ORYN_STUDIO_STARTUP_SESSION_HOME_REUSE_RELEASE_20261213.md"
+  ],
+  "immutable_engine_paths_sha256": {
+    "main.py": "bca695e4a58d6b5975ab713852a9006ebdbf58c6184f532650cf4e5845ba5ca0",
+    "modules/core/pattern_manager.py": "085ec4cd80ac75b3053308075ed6514ed7b82156c43c029aadf29f59c6effed2",
+    "modules/core/state.py": "4eb6d05497878e55e75519a1abd86a904296cbf0e6e67888166e268775d44c38",
+    "modules/connection/connection_manager.py": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0"
+  },
+  "tests": {
+    "original_pytest": 170,
+    "additional_pytest": 3,
+    "node_mock_scenarios": 9,
+    "hardware": "NOT_TESTED"
+  },
+  "notes": "The only changed original files are the two synchronized frontend JS bundles. Physical home observation is required once for a sensorless controller session."
+}
