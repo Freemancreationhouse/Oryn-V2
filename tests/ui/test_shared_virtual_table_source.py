@@ -30,12 +30,12 @@ def test_live_progress_is_not_future_position_projection():
     src = JS.read_text(encoding='utf-8')
     assert 'waypointPosition(LIVE.displayed)' in src
     assert 'acceptReportedProgress()' in src
-    assert 'tableKeepPrevious()' in src
-    assert 'tableIsCleaning(name)' in src
+    assert 'tableBeginExecution()' in src
+    assert 'clip-path="url(#oryn-table-sand-boundary)"' in src
     assert 'not a physical camera' in src
 
 
 def test_index_cache_busting_is_updated_and_mirrored():
     html = (ROOT / 'frontend' / 'v2-native' / 'index.html').read_bytes()
     assert html == (ROOT / 'static' / 'dist' / 'index.html').read_bytes()
-    assert b'ORYN-STUDIO-SHARED-LIVE-20261213' in html
+    assert b'ORYN-STUDIO-EXECUTION-CANVAS-20261213' in html

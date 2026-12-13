@@ -1,0 +1,28 @@
+{
+  "release": "ORYN_STUDIO_EXECUTION_CANVAS_CANDIDATE_2026-12-13",
+  "baseline": "ORYN_STUDIO_SHARED_LIVE_TABLE_FULL_REPLACEMENT_20261213",
+  "scope": "UI-only live table appearance; startup-home read-only diagnostics",
+  "backend_motion_unchanged": {
+    "main.py": "bca695e4a58d6b5975ab713852a9006ebdbf58c6184f532650cf4e5845ba5ca0",
+    "modules/core/pattern_manager.py": "085ec4cd80ac75b3053308075ed6514ed7b82156c43c029aadf29f59c6effed2",
+    "modules/connection/connection_manager.py": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0",
+    "modules/core/state.py": "4eb6d05497878e55e75519a1abd86a904296cbf0e6e67888166e268775d44c38"
+  },
+  "changed_files": [
+    "oryn/frontend/v2-native/index.html",
+    "oryn/frontend/v2-native/oryn-v2-live.js",
+    "oryn/frontend/v2-native/oryn-v2.css",
+    "oryn/static/dist/index.html",
+    "oryn/static/dist/oryn-v2-live.js",
+    "oryn/static/dist/oryn-v2.css",
+    "oryn/tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "added_files": [
+    "oryn/ORYN_STUDIO_EXECUTION_CANVAS_CANDIDATE_20261213.md",
+    "oryn/scripts/DIAGNOSE_POWER_ON_HOME_READONLY.sh",
+    "oryn/tests/ui/test_live_sand_current_execution.py"
+  ],
+  "offline_tests": "165 passed",
+  "browser_mock_test": "star, circle 50%: zero archived traces, current 4 paths, same on Studio, zero JS errors",
+  "native_pi": "pending"
+}

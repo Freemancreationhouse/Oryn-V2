@@ -153,7 +153,10 @@ const LIVE={file:'',loading:'',points:[],path:'',cumulative:[],length:0,displaye
 // ONE visual sand-table model shared by Home, Pattern Studio and Lighting.
 // This is a renderer of backend-REPORTED waypoint execution, not a sensor feed.
 // Do not fill it with the selected gallery pattern or write machine state here.
-const TABLE_SURFACE={marks:[],limit:18};
+const TABLE_SURFACE={marks:[],limit:1};
+// A fresh execution starts a fresh DIGITAL sand surface; physical sand may
+// retain marks until cleaning. This preview is not a camera feed.
+function tableBeginExecution(){TABLE_SURFACE.marks=[];}
 function sharedTableCaption(){return activePattern()?'Drawing · controller-reported':TABLE_SURFACE.marks.length||tableDrawnLength()>0?'Last reported drawing · estimated':'Clean-sand preview · no pattern drawn';}
 function tableIsCleaning(file){return /(?:^|\/)(?:clear|clean)[^/]*\.thr$/i.test(String(file||''));}
 function tableTraceMark(path,length,drawn,archived=false){
@@ -161,7 +164,7 @@ function tableTraceMark(path,length,drawn,archived=false){
  const rest=Math.max(0,length-Math.min(length,drawn));
  const dashed=`stroke-dasharray="${length.toFixed(3)}" stroke-dashoffset="${rest.toFixed(3)}"`;
  const active=archived?'':' oryn-table-live-trace';
- return `<g class="oryn-table-engraving${active}" data-table-length="${length.toFixed(3)}"><path class="oryn-ref-sand-shadow" d="${path}" ${dashed}/><path class="oryn-ref-sand-groove" d="${path}" ${dashed}/><path class="oryn-ref-sand-highlight" d="${path}" ${dashed}/></g>`;
+ return `<g class="oryn-table-engraving${active}" data-table-length="${length.toFixed(3)}"><path class="oryn-ref-sand-bank" d="${path}" ${dashed}/><path class="oryn-ref-sand-shadow" d="${path}" ${dashed}/><path class="oryn-ref-sand-groove" d="${path}" ${dashed}/><path class="oryn-ref-sand-highlight" d="${path}" ${dashed}/></g>`;
 }
 function tableDrawnLength(){
  if(!LIVE.points.length||!(LIVE.length>0))return 0;
@@ -175,11 +178,10 @@ function tableKeepPrevious(){
  if(TABLE_SURFACE.marks.length>TABLE_SURFACE.limit)TABLE_SURFACE.marks.shift();
 }
 function tableMarkup(){
- const old=TABLE_SURFACE.marks.map(x=>tableTraceMark(x.path,x.length,x.drawn,true)).join('');
  const live=tableTraceMark(LIVE.path,LIVE.length,tableDrawnLength(),false);
  const point=LIVE.points.length?waypointPosition(LIVE.displayed):null;
- const ball=point?`<circle class="oryn-table-reported-ball" cx="${point[0].toFixed(3)}" cy="${point[1].toFixed(3)}" r="2.2" opacity="${tableDrawnLength()>0?1:0}"/>`:'';
- return `<svg viewBox="-105 -105 210 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g class="oryn-table-paths">${old}${live}${ball}</g></svg>`;
+ const ball=point?`<g class="oryn-table-ball-marker" transform="translate(${point[0].toFixed(3)} ${point[1].toFixed(3)})" opacity="${tableDrawnLength()>0?1:0}"><ellipse class="oryn-table-ball-shadow" cx=".9" cy="2.2" rx="3" ry="1.45"/><circle r="2.4" fill="url(#oryn-table-steel)" stroke="#6d6c65" stroke-width=".35"/><circle cx="-.65" cy="-.8" r=".7" fill="#fffaf0" opacity=".87"/></g>`:'';
+ return `<svg viewBox="-105 -105 210 210" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><clipPath id="oryn-table-sand-boundary"><circle r="84"/></clipPath><radialGradient id="oryn-table-steel" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#fff7db"/><stop offset="38%" stop-color="#d9d7ce"/><stop offset="75%" stop-color="#8b969c"/><stop offset="100%" stop-color="#444c51"/></radialGradient></defs><g class="oryn-table-paths" clip-path="url(#oryn-table-sand-boundary)">${live}${ball}</g></svg>`;
 }
 function paintSharedTable(){
  // Lightweight SVG attribute updates during every animation frame. Never
@@ -187,10 +189,11 @@ function paintSharedTable(){
  const drawn=tableDrawnLength(),rest=Math.max(0,LIVE.length-drawn);
  document.querySelectorAll('.oryn-table-live-trace path').forEach(el=>el.setAttribute('stroke-dashoffset',rest.toFixed(3)));
  const q=LIVE.points.length?waypointPosition(LIVE.displayed):null;
- document.querySelectorAll('.oryn-table-reported-ball').forEach(el=>{
-  if(!q||!(drawn>0)){el.setAttribute('opacity','0');return;}
-  el.setAttribute('cx',q[0].toFixed(3));el.setAttribute('cy',q[1].toFixed(3));el.setAttribute('opacity','1');
- });
+ document.querySelectorAll('.oryn-table-ball-marker').forEach(el=>{
+   if(!q||!(drawn>0)){el.setAttribute('opacity','0');return;}
+   el.setAttribute('transform',`translate(${q[0].toFixed(3)} ${q[1].toFixed(3)})`);
+   el.setAttribute('opacity','1');
+  });
  document.querySelectorAll('[data-oryn-table-caption]').forEach(x=>{
   const current=sharedTableCaption();
   if(x.textContent!==current)x.textContent=current;
@@ -204,7 +207,9 @@ function pointsForLive(coords){
  const input=Array.isArray(coords)?coords:[];
  const stride=Math.max(1,Math.ceil(input.length/3500));
  for(let k=0;k<input.length;k++){if(k%stride!==0&&k!==input.length-1)continue;const p=input[k];if(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||p[1]<0||p[1]>1)continue;
-  const q=[90*p[1]*Math.cos(p[0]),90*p[1]*Math.sin(p[0])];
+  // Keep the trajectory inside the actual sand inset, never over the rim.
+   const radius=82*Math.min(1,Math.max(0,p[1]));
+   const q=[radius*Math.cos(p[0]),radius*Math.sin(p[0])];
   if(points.length)length+=Math.hypot(q[0]-points[points.length-1][0],q[1]-points[points.length-1][1]);
   points.push(q);cumulative.push(length);
  }
@@ -266,10 +271,8 @@ async function ensureLiveFile(){
  const file=S.status?.current_file;if(!file||!activePattern())return;
  const name=leaf(file);if(!name)return;
  if(LIVE.file!==name){
-  // Keep the visible trace already reported before this pattern, including
-  // consecutive playlist items. Cleaning starts a new virtual sand surface.
-  if(tableIsCleaning(name))TABLE_SURFACE.marks=[];
-  else tableKeepPrevious();
+  // New execution: show only this drawing, not the previously completed star.
+  tableBeginExecution();
   if(LIVE.animationFrame)cancelAnimationFrame(LIVE.animationFrame);
   LIVE.file=name;LIVE.points=[];LIVE.cumulative=[];LIVE.path='';LIVE.length=0;LIVE.target=0;LIVE.displayed=0;LIVE.animation=null;LIVE.lastReport=0;
   // A selected gallery design must never be painted onto the live sand.
@@ -295,8 +298,7 @@ function receiveLiveStatus(next){
  // A new execution of the same pattern is a new drawing, not a reset of
  // the entire table. Wait for real progress before showing the new trace.
  if(nowRun&&!oldRun&&nowFile&&nowFile===LIVE.file&&LIVE.points.length){
-  tableKeepPrevious();
-  if(tableIsCleaning(nowFile))TABLE_SURFACE.marks=[];
+  tableBeginExecution();
   LIVE.file='';LIVE.loading='';LIVE.requestToken++;LIVE.points=[];LIVE.path='';LIVE.cumulative=[];LIVE.length=0;LIVE.displayed=0;LIVE.target=0;LIVE.animation=null;
  }
  // At completion/STOP show only the latest controller-reported waypoint,

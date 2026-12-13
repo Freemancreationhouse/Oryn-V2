@@ -449,3 +449,13 @@ body{margin:0;background:#08131d}
 @media(max-width:1240px){.oryn-lx-hero,.oryn-lx-controls{grid-row:auto}.oryn-lx-picker{gap:10px}.oryn-lx-wheel{width:108px;min-width:108px;height:108px}.oryn-lx-wheel-core{inset:27px}.oryn-lx-scenes{grid-column:1 / -1}.oryn-lx-scenegrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:990px){.oryn-lx-dashboard{grid-template-columns:1fr}.oryn-lx-hero,.oryn-lx-controls,.oryn-lx-scenes,.oryn-lx-library,.oryn-lx-device{grid-column:1}.oryn-lx-scenes{grid-row:auto}.oryn-lx-scene{min-height:280px}.oryn-lx-scene>.oryn-ref-sand{width:min(100%,450px)}.oryn-lx-picker{gap:18px}.oryn-lx-wheel{width:130px;min-width:130px;height:130px}.oryn-lx-wheel-core{inset:33px}}
 @media(max-width:600px){.oryn-lx-dashboard .oryn-ref-box{padding:12px}.oryn-lx-heading h2{font-size:19px}.oryn-lx-live{font-size:8px}.oryn-lx-scenegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-lx-device-grid{grid-template-columns:1fr}.oryn-lx-librarytop input{max-width:none;width:100%}.oryn-lx-modegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.oryn-lx-powerbar{flex-wrap:wrap}.oryn-lx-power-actions{justify-content:flex-end;width:100%}}
+
+/* ORYN live-sand renderer: only reported path segments; keep engraving
+   physically inside the sand inset. These are purely visual enhancements. */
+.oryn-ref-sand>svg{overflow:hidden}
+.oryn-ref-sand-bank{fill:none;stroke:#faebd0;stroke-width:3.7;stroke-opacity:.44;stroke-linecap:round;stroke-linejoin:round;transform:translate(-.34px,-.52px)}
+.oryn-ref-sand-shadow{stroke:#62472e;stroke-opacity:.66;stroke-width:2.8;transform:translate(.38px,.72px)}
+.oryn-ref-sand-groove{stroke:#a78869;stroke-opacity:.84;stroke-width:1.55}
+.oryn-ref-sand-highlight{stroke:#ffecd1;stroke-opacity:.92;stroke-width:.76;transform:translate(-.43px,-.62px)}
+.oryn-table-ball-shadow{fill:#3e352a;opacity:.56}
+.oryn-table-ball-marker{transition:opacity .15s ease;filter:drop-shadow(.4px 1px .4px #45372d90)}
