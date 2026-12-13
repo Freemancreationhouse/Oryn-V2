@@ -459,3 +459,23 @@ body{margin:0;background:#08131d}
 .oryn-ref-sand-highlight{stroke:#ffecd1;stroke-opacity:.92;stroke-width:.76;transform:translate(-.43px,-.62px)}
 .oryn-table-ball-shadow{fill:#3e352a;opacity:.56}
 .oryn-table-ball-marker{transition:opacity .15s ease;filter:drop-shadow(.4px 1px .4px #45372d90)}
+
+/* ORYN approved Option B: one large viewport, Vector / Live Board switch (UI only). */
+.oryn-ref-view-switch{display:inline-flex;gap:3px;padding:3px;margin:0 0 10px;background:#0a2030;border:1px solid #41647a;border-radius:10px;box-shadow:0 4px 14px #00121d5c}
+.oryn-ref-view-switch button{min-width:108px;border:1px solid transparent;background:transparent;color:#b7d3de;font-size:12px;font-weight:550;padding:9px 13px;border-radius:7px;cursor:pointer}
+.oryn-ref-view-switch button.active,.oryn-ref-studio-top .oryn-ref-view-switch button.active{border-color:#47dadd;background:linear-gradient(135deg,#097f8b,#09536c);color:white;box-shadow:inset 0 0 0 1px #73dbdf44}
+.oryn-ref-view-switch button:focus-visible{outline:2px solid #f0c77f;outline-offset:2px}
+.oryn-ref-studio-modes .oryn-ref-view-switch{margin-bottom:0}
+.oryn-ref-one-view{min-width:0;min-height:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.oryn-ref-one-view>.oryn-ref-sand{width:auto;max-width:100%;height:100%;max-height:100%;aspect-ratio:1;flex:0 1 auto}
+.oryn-ref-one-view.is-vector{background:radial-gradient(circle at center,#173747 0%,#0b2232 65%,#071825 100%);border:1px solid #375c70;border-radius:12px}
+.oryn-ref-vector-stage{display:flex;justify-content:center;align-items:center;width:100%;height:100%;min-height:0;overflow:hidden}
+.oryn-ref-vector-stage>.oryn-v2-viz{width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:1}
+.oryn-ref-vector-stage .oryn-v2-live-box{width:min(100%,700px);max-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+.oryn-ref-vector-stage .oryn-v2-live-box .oryn-v2-viz{max-height:calc(100% - 85px);width:100%;height:auto;min-height:0;aspect-ratio:1}
+.oryn-ref-studio-stage{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;height:min(65vh,720px);min-height:320px;padding:7px;background:linear-gradient(135deg,#071a28,#0c2838);border:1px solid #315269;border-radius:12px}
+.oryn-ref-home .oryn-ref-view-switch{align-self:center;margin-bottom:6px}
+.oryn-ref-home .oryn-ref-sand-scene .oryn-ref-one-view{aspect-ratio:1}
+.oryn-ref-studio-top .oryn-ref-studio-modes{align-items:center}
+@media(max-width:720px){.oryn-ref-studio-stage{height:min(72vw,64vh);min-height:250px}.oryn-ref-view-switch button{min-width:92px;padding:8px 10px}}
+@media(max-width:520px){.oryn-ref-studio-stage{height:min(80vw,52vh);min-height:220px}.oryn-ref-view-switch button{min-width:85px}}

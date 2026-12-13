@@ -1,0 +1,39 @@
+{
+  "release": "ORYN_STUDIO_SINGLE_VIEW_TOGGLE_20261213",
+  "base_zip": "ORYN_STUDIO_EXECUTION_CANVAS_FULL_REPLACEMENT_20261213.zip",
+  "base_sha256": "7707465646a77163bc2a4ada860e5c34faf2ab679932e15d6764c1f1a4903638",
+  "changed_original_files": {
+    "frontend/v2-native/index.html": {
+      "sha256": "6c3765a9920decb239d4eb9ad006ef441be71985032bc3155b83e79095af5232"
+    },
+    "frontend/v2-native/oryn-v2-live.js": {
+      "sha256": "cf0bc99b329e601fd59357374bd719d3e6b0f043f85dcd39b88e4c25d7adb1a6"
+    },
+    "frontend/v2-native/oryn-v2.css": {
+      "sha256": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75"
+    },
+    "static/dist/index.html": {
+      "sha256": "6c3765a9920decb239d4eb9ad006ef441be71985032bc3155b83e79095af5232"
+    },
+    "static/dist/oryn-v2-live.js": {
+      "sha256": "cf0bc99b329e601fd59357374bd719d3e6b0f043f85dcd39b88e4c25d7adb1a6"
+    },
+    "static/dist/oryn-v2.css": {
+      "sha256": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75"
+    },
+    "tests/ui/test_shared_virtual_table_source.py": {
+      "sha256": "02237a925f3d7f756004f10b8b440406b5e4fa3ce5c80cd63d6b162a958eaad1"
+    }
+  },
+  "new_files": [
+    "ORYN_STUDIO_SINGLE_VIEW_TOGGLE_RELEASE_20261213.md",
+    "tests/ui/test_single_live_vector_view.py",
+    "ORYN_STUDIO_SINGLE_VIEW_TOGGLE_MANIFEST.json"
+  ],
+  "verification": {
+    "motion_and_ui_pytests": "170 passed",
+    "browser_mock_endpoints": "PASS",
+    "physical_pi": "pending"
+  },
+  "backend_preserved": true
+}
