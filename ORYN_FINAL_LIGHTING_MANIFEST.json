@@ -1,0 +1,83 @@
+{
+  "release": "ORYN_STUDIO_FINAL_OPTION_B_ADVANCED_LIGHTING_20261213",
+  "source_baseline": "ORYN_STUDIO_CALIBRATED_STARTUP_AUTO_HOME_COMPLETE_20261213.zip",
+  "baseline_source_member_count": 783,
+  "untouched_files": 775,
+  "modified": [
+    {
+      "path": "frontend/v2-native/index.html",
+      "original_sha256": "01f68e6bcd124baa4a403824a14d4e7b677dfae0e2765e028f3eefe753e3588f",
+      "updated_sha256": "8ad3eca72e03040f3afa273d2830d2b7e2a3b3eca58ee224343fc9ea430c9e06",
+      "bytes": 810
+    },
+    {
+      "path": "frontend/v2-native/oryn-v2-live.js",
+      "original_sha256": "c2a4b4b8023d8c921891a05aa02a76d366ae18680b9abdab6018ac0ae5e78348",
+      "updated_sha256": "048b4d1a5d371904b605b171e4fc28b039a87cfdb246c4bb50e6ccf6727d201b",
+      "bytes": 119865
+    },
+    {
+      "path": "frontend/v2-native/oryn-v2.css",
+      "original_sha256": "6aa1f57099af636983c28aeab42706989d0ea9e6e88ddbb93f991c8780549ee5",
+      "updated_sha256": "b03f900329922a8f8c38d0c3c1b06ef693abe12c7ead4c94182b59e316bdad30",
+      "bytes": 72683
+    },
+    {
+      "path": "main.py",
+      "original_sha256": "6db838b7efd02fdf7d515d51af910a3e020013c9c0187371f3b2ccadef10e287",
+      "updated_sha256": "bca695e4a58d6b5975ab713852a9006ebdbf58c6184f532650cf4e5845ba5ca0",
+      "bytes": 252915
+    },
+    {
+      "path": "modules/led/studio_preview_sync.py",
+      "original_sha256": "1765795d49792945d4a2da87dfc7674799fcaad75ddcdd46e9c65225224d2fb6",
+      "updated_sha256": "701689a6c16444f632bcc9f02ecb85402430036d662c8edbd601b0978749e317",
+      "bytes": 6492
+    },
+    {
+      "path": "static/dist/index.html",
+      "original_sha256": "01f68e6bcd124baa4a403824a14d4e7b677dfae0e2765e028f3eefe753e3588f",
+      "updated_sha256": "8ad3eca72e03040f3afa273d2830d2b7e2a3b3eca58ee224343fc9ea430c9e06",
+      "bytes": 810
+    },
+    {
+      "path": "static/dist/oryn-v2-live.js",
+      "original_sha256": "c2a4b4b8023d8c921891a05aa02a76d366ae18680b9abdab6018ac0ae5e78348",
+      "updated_sha256": "048b4d1a5d371904b605b171e4fc28b039a87cfdb246c4bb50e6ccf6727d201b",
+      "bytes": 119865
+    },
+    {
+      "path": "static/dist/oryn-v2.css",
+      "original_sha256": "6aa1f57099af636983c28aeab42706989d0ea9e6e88ddbb93f991c8780549ee5",
+      "updated_sha256": "b03f900329922a8f8c38d0c3c1b06ef693abe12c7ead4c94182b59e316bdad30",
+      "bytes": 72683
+    }
+  ],
+  "added": [
+    {
+      "path": "modules/led/studio_effects.py",
+      "updated_sha256": "66d336776ee61ea23ce7336bcc79309bf6f6268fc8ffa5bd5ffc2372862db4ef",
+      "bytes": 11499
+    },
+    {
+      "path": "tests/ui/test_studio_effects_final.py",
+      "updated_sha256": "2f2e8f79fe71ec5fc3f35377e45cc8d318ed8093ebf35d9cb989932f1265d4fa",
+      "bytes": 4648
+    },
+    {
+      "path": "ORYN_FINAL_LIGHTING_UI_SPEC_AND_NATIVE_ACCEPTANCE.md",
+      "updated_sha256": "2bf914c6d52625185f43bba6cf15c46e92761d620b68d8509a179fdd0b1a7229",
+      "bytes": 6014
+    },
+    {
+      "path": "SAFE_STAGE_ORYN_GITHUB_UPDATE.py",
+      "updated_sha256": "2ad0a29098e1a421fd5c2434648f2b9ef21bd8fcac50d6b4eb49bfb72b84cd0d",
+      "bytes": 2580
+    }
+  ],
+  "motion_kinematics_grbl_and_calibration_sources_unchanged": true,
+  "machine_settings_state_and_personal_patterns_not_in_release": true,
+  "unit_test_result": "155 passed",
+  "browser_test_result": "Headless Chromium mock device: interface, logo, scenes, favorites, power, responsive, 0 JS errors",
+  "physical_pi_acceptance": "PENDING"
+}

@@ -1120,7 +1120,7 @@ def _send_crash_home_jog_once(travel_units, feed, rho_direction=1.0):
         return False
 
 
-def home(timeout=120):
+def home(timeout=120, *, require_both_sensors=False):
     """
     Perform homing sequence based on configured mode:
 
@@ -1141,6 +1141,13 @@ def home(timeout=120):
     import threading
     import math
 
+    # Unattended HOME is sensor-only and must never fall back to crashing into
+    # the physical stop. The ordinary operator-triggered HOME path is unchanged.
+    if require_both_sensors and int(getattr(state, 'homing', 0) or 0) != 1:
+        state.homing_error = 'startup_sensor_mode_required'
+        state.last_homing_success = False
+        state.position_reference_verified = False
+        return False
     # Track the outcome explicitly so the UI never reports a failed HOME as complete.
     state.last_homing_success = None
     state.homing_error = None
@@ -1271,6 +1278,13 @@ def home(timeout=120):
                     time.sleep(0.1)
 
                 if not (state.homed_x and state.homed_y):
+                    if require_both_sensors:
+                        state.homing_error = 'startup_both_sensors_not_confirmed'
+                        state.sensor_homing_failed = True
+                        state.motion_position_uncertain = True
+                        logger.error('Unattended sensor HOME stopped: both X/Y switches did not report homed. NO crash fallback.')
+                        homing_complete.set()
+                        return
                     logger.warning(f"Did not receive all homing messages (X:{state.homed_x}, Y:{state.homed_y}), unlocking and continuing...")
                     # Unlock machine to clear any alarm state
                     state.conn.send("$X\n")

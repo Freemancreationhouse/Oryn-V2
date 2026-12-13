@@ -104,6 +104,14 @@ class AppState:
         # Home on connect: whether to automatically home when connecting on startup
         # When False, auto-connect still works but homing must be triggered manually
         self.home_on_connect = True
+        # Explicit, separately armed startup sensor HOME. Not enabled by merely
+        # saving a location or turning on the generic home_on_connect switch.
+        self.startup_sensor_home_enabled = False
+        self.startup_sensor_home_sensors_attested = False
+        # Owner-armed, once-per-service-start calibrated hard-stop HOME. This
+        # physically moves the mechanism but never independently verifies center.
+        self.startup_calibrated_stop_home_enabled = False
+        self.startup_home_state = 'disabled'  # runtime diagnostic only
 
         # Auto-homing settings for playlists
         # When enabled, performs homing after X patterns during playlist execution
@@ -528,6 +536,9 @@ class AppState:
             "homing_user_override": self.homing_user_override,
             "angular_homing_offset_degrees": self.angular_homing_offset_degrees,
             "home_on_connect": self.home_on_connect,
+            "startup_sensor_home_enabled": self.startup_sensor_home_enabled,
+            "startup_sensor_home_sensors_attested": self.startup_sensor_home_sensors_attested,
+            "startup_calibrated_stop_home_enabled": self.startup_calibrated_stop_home_enabled,
             "auto_home_enabled": self.auto_home_enabled,
             "auto_home_after_patterns": self.auto_home_after_patterns,
             "hard_reset_theta": self.hard_reset_theta,
@@ -645,6 +656,10 @@ class AppState:
         self.homing_user_override = data.get('homing_user_override', False)
         self.angular_homing_offset_degrees = data.get('angular_homing_offset_degrees', 0.0)
         self.home_on_connect = data.get('home_on_connect', True)
+        self.startup_sensor_home_enabled = bool(data.get('startup_sensor_home_enabled', False))
+        self.startup_sensor_home_sensors_attested = bool(data.get('startup_sensor_home_sensors_attested', False))
+        self.startup_calibrated_stop_home_enabled = bool(data.get('startup_calibrated_stop_home_enabled', False))
+        self.startup_home_state = 'disabled'
         self.auto_home_enabled = data.get('auto_home_enabled', False)
         self.auto_home_after_patterns = data.get('auto_home_after_patterns', 5)
         self.hard_reset_theta = data.get('hard_reset_theta', False)

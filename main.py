@@ -11,6 +11,7 @@ import re
 import logging
 from datetime import datetime
 from modules.connection import connection_manager
+from modules.connection.startup_home_policy import evaluate_startup_home, evaluate_calibrated_stop_startup_home
 from modules.core import pattern_manager
 from modules.core.pattern_manager import parse_theta_rho_file, THETA_RHO_DIR
 from modules.core.kinematics_contract import dune_coupled_delta
@@ -212,64 +213,122 @@ async def lifespan(app: FastAPI):
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
-    # Connect device in background so the web server starts immediately
+    # The web server starts immediately. USB may appear later than the Pi boot,
+    # so reconnect read-only until the controller becomes available. Unattended
+    # movement is NEVER inferred from saved position or GRBL's logical MPos.
     async def connect_and_home():
-        """Connect to device and perform homing in background."""
-        try:
-            # Connect without homing first (fast)
-            await asyncio.to_thread(connection_manager.connect_device, False)
+        while True:
+            try:
+                if getattr(state, 'preferred_port', None) == '__none__':
+                    state.startup_home_state = 'auto_connect_disabled'
+                    return
+                connected = bool(state.conn and state.conn.is_connected())
+                if not connected:
+                    await asyncio.to_thread(connection_manager.connect_device, False)
+                    connected = bool(state.conn and state.conn.is_connected())
+                if not connected:
+                    state.startup_home_state = 'waiting_for_controller'
+                    await asyncio.sleep(10)
+                    continue
 
-            # If connected, perform homing in background (unless disabled)
-            if state.conn and state.conn.is_connected():
-                unattended_opt_in = os.getenv('ORYN_ALLOW_UNATTENDED_MOTION') == '1'
-                if not unattended_opt_in or not state.home_on_connect:
-                    logger.info('Controller connected for diagnostics; automatic HOME disabled by default. '
-                                'Physical HOME must be initiated deliberately from Motion.')
-                else:
-                    logger.info("Device connected, starting homing in background...")
-                    state.is_homing = True
-                    try:
-                        success = await asyncio.to_thread(connection_manager.home)
-                        if not success:
-                            logger.warning("Background homing did not complete")
-                            if getattr(state, "homing_error", None) == "perimeter_calibration_required":
-                                logger.warning("Fresh perimeter calibration is required before sensorless HOME; leaving controller connected for setup")
-                            # If sensor homing failed, close connection and wait for user action
-                            if state.sensor_homing_failed:
-                                logger.error("Sensor homing failed - closing connection. User must check sensor or switch to crash homing.")
-                                if state.conn:
-                                    await asyncio.to_thread(state.conn.close)
-                                    state.conn = None
-                                return  # Don't proceed with auto-play
-                    finally:
-                        state.is_homing = False
-                        logger.info("Background homing cycle ended")
+                busy = bool(state.is_homing or state.current_playing_file or
+                            pattern_manager.get_pattern_lock().locked())
+                # Owner can separately arm one of the two machine HOME modes.
+                # The sensor-based mode is the only way to verify physical HOME
+                # automatically. A calibrated hard-stop seek remains unverified.
+                sensor_allowed, sensor_reason = evaluate_startup_home(
+                    enabled=bool(getattr(state, 'startup_sensor_home_enabled', False))
+                            and bool(getattr(state, 'home_on_connect', True)),
+                    sensors_attested=bool(getattr(state, 'startup_sensor_home_sensors_attested', False)),
+                    homing_mode=state.homing,
+                    theta_calibrated=bool(state.theta_calibrated and state.theta_revolution_units),
+                    rho_calibrated=bool(state.rho_calibrated and state.rho_travel_units),
+                    busy=busy)
+                stop_allowed, stop_reason = evaluate_calibrated_stop_startup_home(
+                    enabled=bool(getattr(state, 'startup_calibrated_stop_home_enabled', False))
+                            and bool(getattr(state, 'home_on_connect', True)),
+                    homing_mode=state.homing,
+                    theta_calibrated=bool(state.theta_calibrated and state.theta_revolution_units),
+                    rho_calibrated=bool(state.rho_calibrated and state.rho_travel_units),
+                    busy=busy)
+                if not (sensor_allowed or stop_allowed):
+                    state.startup_home_state = (stop_reason if
+                        getattr(state, 'startup_calibrated_stop_home_enabled', False)
+                        else sensor_reason)
+                    logger.info('Startup HOME not executed: %s / %s', sensor_reason, stop_reason)
+                    return
+                # Never reissue motor movement after an unknown command result.
+                # This occurs exactly once per process startup after USB is found.
+                use_sensors = bool(sensor_allowed)
+                state.startup_home_state = 'sensor_homing' if use_sensors else 'calibrated_stop_homing'
+                state.is_homing = True
+                try:
+                    success = await asyncio.to_thread(connection_manager.home, 120,
+                                                      require_both_sensors=use_sensors)
+                    if (success and state.conn and state.conn.is_connected()
+                            and not state.motion_position_uncertain):
+                        if use_sensors and state.homed_x and state.homed_y:
+                            state.position_reference_verified = True
+                            state.is_homed = True
+                            state.startup_home_state = 'sensor_homed'
+                            logger.info('Startup HOME: both X/Y physical switches confirmed.')
+                        elif not use_sensors:
+                            # A successful hard-stop seek is NOT a position
+                            # measurement. Preserve the established confirm-home
+                            # gate before any drawing or queue execution.
+                            state.position_reference_verified = False
+                            state.is_homed = False
+                            state.startup_home_state = 'calibrated_stop_motion_done_confirm_center'
+                            logger.warning('Automatic calibrated HOME motion complete; '
+                                           'operator must physically verify center before drawing.')
+                        else:
+                            state.position_reference_verified = False
+                            state.startup_home_state = 'sensor_home_failed'
+                            return
+                    else:
+                        state.position_reference_verified = False
+                        state.is_homed = False
+                        state.startup_home_state = ('sensor_home_failed' if use_sensors
+                                                    else 'calibrated_stop_motion_failed')
+                        logger.error('Startup HOME did not complete. No retry; drawing remains locked.')
+                        return
+                except Exception as exc:
+                    state.position_reference_verified = False
+                    state.is_homed = False
+                    state.startup_home_state = 'startup_home_exception'
+                    logger.exception('Startup HOME encountered uncertainty; NEVER repeat automatically: %s', exc)
+                    return
+                finally:
+                    state.is_homing = False
 
-                # After homing (or skip), check for auto_play mode
-                if (unattended_opt_in and state.auto_play_enabled and state.auto_play_playlist
+                # Preserve the existing opt-in playlist logic. No autoplay on an
+                # unverified, failed or sensorless HOME, even if old env is set.
+                if (os.getenv('ORYN_ALLOW_UNATTENDED_MOTION') == '1'
+                        and state.auto_play_enabled and state.auto_play_playlist
+                        and state.position_reference_verified
                         and state.last_homing_success is True):
-                    logger.info(f"Homing complete, checking auto_play playlist: {state.auto_play_playlist}")
                     try:
                         playlist_exists = playlist_manager.get_playlist(state.auto_play_playlist) is not None
                         if not playlist_exists:
-                            logger.warning(f"Auto-play playlist '{state.auto_play_playlist}' not found. Clearing invalid reference.")
-                            state.auto_play_playlist = None
-                            state.save()
-                        elif state.conn and state.conn.is_connected():
-                            logger.info(f"Starting auto-play playlist: {state.auto_play_playlist}")
+                            logger.warning('Saved auto-play playlist not found; skipping startup playback')
+                        else:
                             asyncio.create_task(playlist_manager.run_playlist(
                                 state.auto_play_playlist,
                                 pause_time=state.auto_play_pause_time,
                                 clear_pattern=state.auto_play_clear_pattern,
                                 run_mode=state.auto_play_run_mode,
-                                shuffle=state.auto_play_shuffle
-                            ))
-                    except Exception as e:
-                        logger.error(f"Failed to auto-play playlist: {str(e)}")
-        except Exception as e:
-            logger.warning(f"Failed to auto-connect to serial port: {str(e)}")
+                                shuffle=state.auto_play_shuffle))
+                    except Exception as exc:
+                        logger.error('Startup playlist failed: %s', exc)
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                state.startup_home_state = 'connection_retry'
+                logger.warning('Startup connection attempt failed (retrying without motion): %s', exc)
+                await asyncio.sleep(10)
 
-    # Start connection/homing in background - doesn't block server startup
+    # Startup motor motion requires separately armed sensor or calibrated hard-stop HOME.
     asyncio.create_task(connect_and_home())
 
     # Initialize LED controller based on saved configuration
@@ -2482,6 +2541,9 @@ async def run_theta_rho(request: ThetaRhoRequest, background_tasks: BackgroundTa
 
 class NextUpRequest(BaseModel):
     file_name: str
+    # "end" preserves the original Add Next behavior. "next" is the new
+    # explicit Play Next action; it never preempts the current motion.
+    position: str = 'end'
 
 
 @app.post('/api/v2/queue/next', tags=['execution'])
@@ -2504,6 +2566,9 @@ async def queue_next_pattern(request: NextUpRequest):
         raise HTTPException(status_code=409, detail='Start a pattern first. Next Up is only available during a live single-pass execution.')
     if len(files) - index - 1 >= 12:
         raise HTTPException(status_code=409, detail='Next Up queue is full (12 patterns)')
+    placement = getattr(request, 'position', 'end')
+    if placement not in ('end', 'next'):
+        raise HTTPException(status_code=400, detail='Queue position must be next or end')
     name = normalize_file_path(request.file_name).strip()
     if (not name or name.startswith('/') or '..' in name.split('/')
             or '\x00' in name or not name.lower().endswith('.thr')):
@@ -2512,14 +2577,19 @@ async def queue_next_pattern(request: NextUpRequest):
     target = os.path.realpath(os.path.join(root, name))
     if not target.startswith(root + os.sep) or not os.path.isfile(target):
         raise HTTPException(status_code=404, detail='Pattern not found in the ORYN library')
-    # Keep the executor's existing relative library path representation.
-    if getattr(state, '_next_up_no_clean_start', None) is None:
-        # An additional queued pattern must not inherit a potentially surprising
-        # adaptive cleaning operation from the first pattern's run request.
-        state._next_up_no_clean_start = len(files)
-    files.append(os.path.join(pattern_manager.THETA_RHO_DIR, name))
-    logger.info('ORYN Next Up queued: %s (pending=%d)', name, len(files) - index - 1)
+    # Operate only on future items: a Play Next insertion cannot interrupt or
+    # replay the currently running pattern. The executor's list is intentionally
+    # mutated in place, preserving its index-based live queue contract.
+    insert_at = index + 1 if placement == 'next' else len(files)
+    # Direct queued patterns must not inherit initial adaptive cleaning. This
+    # boundary is updated for priority insertions as well as appends.
+    boundary = getattr(state, '_next_up_no_clean_start', None)
+    state._next_up_no_clean_start = (insert_at if boundary is None
+                                      else min(boundary, insert_at))
+    files.insert(insert_at, os.path.join(pattern_manager.THETA_RHO_DIR, name))
+    logger.info('ORYN %s queued: %s (pending=%d)', placement, name, len(files) - index - 1)
     return {'success': True, 'pending': [os.path.basename(f) for f in files[index+1:]],
+            'position': placement,
             'note': 'No motor command issued; next pattern starts only after verified completion'}
 
 
@@ -3364,6 +3434,87 @@ async def download_file(filename: str):
         filename=filename
     )
 
+class StartupSensorHomeRequest(BaseModel):
+    enabled: bool
+    sensors_confirmed: bool = False
+    acknowledge_unattended_motion: bool = False
+
+
+class CalibratedStopStartupRequest(BaseModel):
+    enabled: bool
+    acknowledge_mechanical_stop_risk: bool = False
+    acknowledge_supervision_at_first_start: bool = False
+
+
+@app.post('/api/motion/calibrated-stop-startup')
+async def set_calibrated_stop_startup(request: CalibratedStopStartupRequest):
+    """Explicitly arm the EXISTING sensorless HOME routine once per boot.
+
+    This is a physical seek to the mechanical stop. GRBL's motor position
+    cannot confirm the ball's physical center. The operator must first have
+    completed HOME, confirmed center, and taught both calibration values in
+    the CURRENT session before enabling it for future restarts.
+    """
+    if request.enabled:
+        if int(getattr(state, 'homing', 0) or 0) != 0:
+            raise HTTPException(status_code=409, detail='Calibrated-stop startup requires sensorless HOME mode.')
+        if not (state.theta_calibrated and state.theta_revolution_units and
+                state.rho_calibrated and state.rho_travel_units):
+            raise HTTPException(status_code=409, detail='Save Theta and radius calibration before enabling startup HOME.')
+        if not (state.conn and state.conn.is_connected()
+                and state.position_reference_verified
+                and state.last_homing_success is True
+                and abs(float(state.current_rho)) <= 0.02):
+            raise HTTPException(status_code=409, detail='First HOME once, physically confirm true center this session, then enable boot HOME.')
+        if not (request.acknowledge_mechanical_stop_risk and
+                request.acknowledge_supervision_at_first_start):
+            raise HTTPException(status_code=400, detail='Acknowledge hard-stop motor risk and supervised first power-on test.')
+        if state.is_homing or state.current_playing_file or pattern_manager.get_pattern_lock().locked():
+            raise HTTPException(status_code=409, detail='Machine must be Idle to configure startup HOME.')
+    state.startup_calibrated_stop_home_enabled = bool(request.enabled)
+    if request.enabled:
+        state.startup_sensor_home_enabled = False
+        state.startup_sensor_home_sensors_attested = False
+    state.save()
+    return {'success': True, 'enabled': state.startup_calibrated_stop_home_enabled,
+            'applies_after_restart': True,
+            'physical_position_feedback': False,
+            'requires_visual_center_confirmation_before_drawing': True}
+
+
+@app.get('/api/motion/startup-home')
+async def get_startup_sensor_home():
+    return {
+        'enabled': bool(getattr(state, 'startup_sensor_home_enabled', False)),
+        'sensors_confirmed': bool(getattr(state, 'startup_sensor_home_sensors_attested', False)),
+        'calibrated_stop_enabled': bool(getattr(state, 'startup_calibrated_stop_home_enabled', False)),
+        'homing_mode': int(getattr(state, 'homing', 0) or 0),
+        'startup_state': str(getattr(state, 'startup_home_state', 'disabled')),
+        'physical_home_verified': bool(getattr(state, 'position_reference_verified', False)),
+        'note': 'Sensor HOME can verify switches. Calibrated stop HOME can move automatically but needs visual physical-center confirmation before drawing.'
+    }
+
+
+@app.post('/api/motion/startup-home')
+async def set_startup_sensor_home(request: StartupSensorHomeRequest):
+    if request.enabled:
+        if (int(getattr(state, 'homing', 0) or 0) != 1
+                or not bool(getattr(state, 'theta_calibrated', False))
+                or not bool(getattr(state, 'rho_calibrated', False))):
+            raise HTTPException(status_code=409, detail='Automatic HOME requires configured physical X/Y homing sensors and saved Theta/Rho calibration. Sensorless HOME remains supervised.')
+        if not (request.sensors_confirmed and request.acknowledge_unattended_motion):
+            raise HTTPException(status_code=400, detail='Confirm installed and physically tested X/Y HOME switches and acknowledge unexpected power-on motor motion.')
+    state.startup_sensor_home_enabled = bool(request.enabled)
+    state.startup_sensor_home_sensors_attested = bool(request.enabled and request.sensors_confirmed)
+    if request.enabled:
+        state.startup_calibrated_stop_home_enabled = False
+    state.save()
+    # This setting takes effect on the NEXT Raspberry Pi/service startup.
+    return {'success': True, 'enabled': state.startup_sensor_home_enabled,
+            'applies_after_restart': True,
+            'note': 'Sensor-only automatic HOME; no crash fallback or auto-recalibration.'}
+
+
 @app.get("/serial_status")
 async def serial_status():
     connected = state.conn.is_connected() if state.conn else False
@@ -3380,6 +3531,11 @@ async def serial_status():
         "current_theta": state.current_theta,
         "current_rho": state.current_rho,
         "home_reported_success": getattr(state, 'last_homing_success', None),
+        "startup_home_enabled": bool(getattr(state, 'startup_sensor_home_enabled', False)),
+        "startup_home_state": str(getattr(state, 'startup_home_state', 'disabled')),
+        "startup_home_sensor_confirmed": bool(getattr(state, 'startup_sensor_home_sensors_attested', False)),
+        "startup_calibrated_stop_enabled": bool(getattr(state, 'startup_calibrated_stop_home_enabled', False)),
+        "startup_home_mode": int(getattr(state, 'homing', 0) or 0),
     }
 
 @app.get("/api/preferred-port", deprecated=True, tags=["settings-deprecated"])
@@ -3712,6 +3868,54 @@ async def set_led_config(request: LEDConfigRequest):
         "dw_led_gpio_pin": state.dw_led_gpio_pin,
         "dw_led_brightness": state.dw_led_brightness
     }
+
+# ORYN Studio Appearance: LED-only status/controls. No motor commands here.
+@app.get("/api/oryn-studio/lighting-live", tags=["led"])
+async def oryn_studio_lighting_live():
+    from modules.led.studio_preview_sync import read_lighting
+    return await asyncio.to_thread(read_lighting, state.led_provider, state.led_controller)
+
+
+@app.get("/api/oryn-studio/lighting-modes", tags=["led"])
+async def oryn_studio_lighting_modes():
+    """Read actual lighting effects, never motion or stepper state."""
+    from modules.led.studio_effects import mode_catalog
+    return await asyncio.to_thread(mode_catalog, state.led_provider, state.led_controller)
+
+
+@app.post("/api/oryn-studio/lighting-mode", tags=["led"])
+async def oryn_studio_lighting_mode(payload: dict):
+    """Apply one controller-supported effect; bounded legacy RGB animation."""
+    from modules.led.studio_effects import apply_mode
+    try:
+        return await asyncio.to_thread(apply_mode, state.led_provider, state.led_controller, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)[:180]) from exc
+
+
+@app.post("/api/oryn-studio/lighting-mode-stop", tags=["led"])
+async def oryn_studio_lighting_mode_stop():
+    """Stop ORYN-generated legacy RGB animations without changing motor state."""
+    from modules.led.studio_effects import stop_effect
+    stop_effect()
+    return {"accepted":True}
+
+
+@app.post("/api/oryn-studio/lighting-control", tags=["led"])
+async def oryn_studio_lighting_control(payload: dict):
+    from modules.led.studio_preview_sync import apply_lighting
+    from modules.led.studio_effects import stop_effect
+    try:
+        # Cancel any software LED animation before user sets a steady colour / power.
+        stop_effect()
+        return await asyncio.to_thread(apply_lighting, state.led_provider, state.led_controller, payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
 
 @app.get("/api/magic_home/status", tags=["led"])
 async def magic_home_status():

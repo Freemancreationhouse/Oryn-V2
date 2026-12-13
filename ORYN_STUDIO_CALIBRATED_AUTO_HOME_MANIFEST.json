@@ -1,0 +1,44 @@
+{
+  "auto_home": "single attempt after startup connection; explicit owner arming required",
+  "based_on": "ORYN_STUDIO_OPTION_B_REFERENCE_MATCH_COMPLETE_SOURCE_20261213.zip",
+  "core_motion": "kinematics and pattern/queue executor byte-identical",
+  "locked_UI": "preserved",
+  "modified_existing_paths": [
+    "oryn/frontend/v2-native/oryn-v2-live.js",
+    "oryn/frontend/v2-native/oryn-v2.css",
+    "oryn/main.py",
+    "oryn/modules/connection/connection_manager.py",
+    "oryn/modules/core/state.py",
+    "oryn/static/dist/oryn-v2-live.js",
+    "oryn/static/dist/oryn-v2.css"
+  ],
+  "new_paths": [
+    "oryn/ORYN_STUDIO_CALIBRATED_AUTO_HOME_RELEASE.md",
+    "oryn/modules/connection/startup_home_policy.py",
+    "oryn/modules/led/studio_preview_sync.py",
+    "oryn/tests/ui/test_startup_calibrated_stop_home.py",
+    "oryn/tests/ui/test_startup_sensor_home.py",
+    "oryn/tests/ui/test_studio_light_sync_unittest.py"
+  ],
+  "original_files_byte_identical": 769,
+  "original_files_preserved": 776,
+  "original_source_files": 776,
+  "package_sha256_for_changed_and_added": {
+    "oryn/ORYN_STUDIO_CALIBRATED_AUTO_HOME_RELEASE.md": "bd9d50923cbec5cb548fb01aa421ea95eef57d6e1937de219da084af70a24cf4",
+    "oryn/frontend/v2-native/oryn-v2-live.js": "c2a4b4b8023d8c921891a05aa02a76d366ae18680b9abdab6018ac0ae5e78348",
+    "oryn/frontend/v2-native/oryn-v2.css": "6aa1f57099af636983c28aeab42706989d0ea9e6e88ddbb93f991c8780549ee5",
+    "oryn/main.py": "6db838b7efd02fdf7d515d51af910a3e020013c9c0187371f3b2ccadef10e287",
+    "oryn/modules/connection/connection_manager.py": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0",
+    "oryn/modules/connection/startup_home_policy.py": "b57bc69ebd6a7351e82f88bc28f359d33abc1fc37d7026c3f5031d5a6d1795d8",
+    "oryn/modules/core/state.py": "4eb6d05497878e55e75519a1abd86a904296cbf0e6e67888166e268775d44c38",
+    "oryn/modules/led/studio_preview_sync.py": "1765795d49792945d4a2da87dfc7674799fcaad75ddcdd46e9c65225224d2fb6",
+    "oryn/static/dist/oryn-v2-live.js": "c2a4b4b8023d8c921891a05aa02a76d366ae18680b9abdab6018ac0ae5e78348",
+    "oryn/static/dist/oryn-v2.css": "6aa1f57099af636983c28aeab42706989d0ea9e6e88ddbb93f991c8780549ee5",
+    "oryn/tests/ui/test_startup_calibrated_stop_home.py": "aef68ef0d61c68ce9f8429de6efbb0108859f2a9df06414dd39c56094eef04f5",
+    "oryn/tests/ui/test_startup_sensor_home.py": "c21353d27c831fbaf6fd670efc955fa7e878eba94aaf9106fe5453ad0239f1cf",
+    "oryn/tests/ui/test_studio_light_sync_unittest.py": "ad75a06e1de7beaadb902c5549a5d10ab6722a8bdf5173fb17589917156ab441"
+  },
+  "physical_feedback_on_sensorless": "NO: requires operator confirmation before drawing",
+  "release": "ORYN_STUDIO_CALIBRATED_AUTO_HOME_CANDIDATE_20261213",
+  "tests": "142/142 offline PASS; Raspberry Pi sensorless automatic mechanical HOME unverified"
+}
