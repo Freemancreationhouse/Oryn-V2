@@ -12,6 +12,9 @@ import logging
 from datetime import datetime
 from modules.connection import connection_manager
 from modules.connection.startup_home_policy import evaluate_startup_home, evaluate_calibrated_stop_startup_home
+from modules.connection.universal_workflow import (
+    snapshot as universal_workflow_snapshot, startup_motion_allowed,
+    transport_for_connection)
 from modules.core import pattern_manager
 from modules.core.pattern_manager import parse_theta_rho_file, THETA_RHO_DIR
 from modules.core.kinematics_contract import dune_coupled_delta
@@ -231,6 +234,19 @@ async def lifespan(app: FastAPI):
                     await asyncio.sleep(10)
                     continue
 
+                # Universal profile gate. Only the already-implemented
+                # serial GRBL/FluidNC Theta-Rho adapter may perform startup
+                # HOME here. Never infer a new motion adapter from a board name.
+                adapter_ok, adapter_reason = startup_motion_allowed(
+                    firmware_type=getattr(state, 'firmware_type', None),
+                    mechanism=(getattr(state, 'table_type_override', None)
+                               or getattr(state, 'table_type', None)),
+                    connected=connected,
+                    transport=transport_for_connection(getattr(state, 'conn', None)))
+                if not adapter_ok:
+                    state.startup_home_state = adapter_reason
+                    logger.warning('Startup HOME withheld: %s', adapter_reason)
+                    return
                 busy = bool(state.is_homing or state.current_playing_file or
                             pattern_manager.get_pattern_lock().locked())
                 # Owner can separately arm one of the two machine HOME modes.
@@ -2581,8 +2597,9 @@ async def queue_next_pattern(request: NextUpRequest):
     # replay the currently running pattern. The executor's list is intentionally
     # mutated in place, preserving its index-based live queue contract.
     insert_at = index + 1 if placement == 'next' else len(files)
-    # Direct queued patterns must not inherit initial adaptive cleaning. This
-    # boundary is updated for priority insertions as well as appends.
+    # Legacy boundary prevents inheriting *initial* adaptive cleaning if auto
+    # cleaning is explicitly disabled. When auto-clean is enabled, the executor
+    # inserts the position-aware clearing path before these queued designs.
     boundary = getattr(state, '_next_up_no_clean_start', None)
     state._next_up_no_clean_start = (insert_at if boundary is None
                                       else min(boundary, insert_at))
@@ -2591,6 +2608,28 @@ async def queue_next_pattern(request: NextUpRequest):
     return {'success': True, 'pending': [os.path.basename(f) for f in files[index+1:]],
             'position': placement,
             'note': 'No motor command issued; next pattern starts only after verified completion'}
+
+
+class QueueAutoCleanRequest(BaseModel):
+    enabled: bool
+
+
+@app.get('/api/v2/queue/auto-clean', tags=['execution'])
+async def read_queue_auto_clean():
+    """Read saved user preference; no motor commands."""
+    return {'enabled': bool(getattr(state, 'auto_clean_between_patterns', True)),
+            'mode': 'position_aware_full_spiral', 'applies': 'between_patterns_only'}
+
+
+@app.post('/api/v2/queue/auto-clean', tags=['execution'])
+async def update_queue_auto_clean(request: QueueAutoCleanRequest):
+    """Save a pre-execution queue preference while stationary, never mid-run."""
+    if pattern_manager.get_pattern_lock().locked() or state.current_playing_file:
+        raise HTTPException(status_code=409, detail='Finish/stop the current pattern before changing queue cleaning')
+    state.auto_clean_between_patterns = bool(request.enabled)
+    state.save()
+    return {'enabled': state.auto_clean_between_patterns,
+            'mode': 'position_aware_full_spiral', 'applies': 'between_patterns_only'}
 
 
 class RemoveNextUpRequest(BaseModel):
@@ -3513,6 +3552,12 @@ async def set_startup_sensor_home(request: StartupSensorHomeRequest):
     return {'success': True, 'enabled': state.startup_sensor_home_enabled,
             'applies_after_restart': True,
             'note': 'Sensor-only automatic HOME; no crash fallback or auto-recalibration.'}
+
+
+@app.get('/api/motion/universal-workflow')
+async def get_universal_workflow():
+    """Read-only, controller-independent workflow/capability report."""
+    return universal_workflow_snapshot(state)
 
 
 @app.get("/serial_status")

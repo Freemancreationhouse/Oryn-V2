@@ -1,0 +1,44 @@
+{
+  "release": "ORYN_STUDIO_UNIVERSAL_WORKFLOW_2026-12-13",
+  "baseline": "ORYN_STUDIO_AUTO_CLEAN_FULL_REPLACEMENT_20261213.zip",
+  "old_source_entries": 808,
+  "unchanged_old_entries": 806,
+  "modified": [
+    {
+      "path": "main.py",
+      "original_sha256": "0b254fcb286f268ff2ce9024453277ef1da31d0d92cd69d3b74b93848c290af9",
+      "updated_sha256": "7f84c9872b69d1c5b499db8099962f0404b5273d54fad8246b9d3d0f22dfeae7"
+    },
+    {
+      "path": "modules/connection/connection_manager.py",
+      "original_sha256": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0",
+      "updated_sha256": "828f855330d838941dbf0248537d79c5858e8cd775b46ae4ac9f017d76402257"
+    }
+  ],
+  "added": [
+    {
+      "path": "modules/connection/universal_workflow.py",
+      "original_sha256": null,
+      "updated_sha256": "d05a1e3d5341bd2396763d8d74e6317ac1aac586a6321905cd16a73261962776"
+    },
+    {
+      "path": "tests/ui/test_universal_workflow_contract.py",
+      "original_sha256": null,
+      "updated_sha256": "81f32266c8d739e2631a5d8c7b26d16bcfae9650666b430948f59ff1e37daea0"
+    },
+    {
+      "path": "ORYN_STUDIO_UNIVERSAL_WORKFLOW_RELEASE_20261213.md",
+      "original_sha256": null,
+      "updated_sha256": "d9b89136050b79286b8738b896f126a308a57d4a9eb7ea2c24dd270c316d4a21"
+    }
+  ],
+  "preserved_ui": "all prior UI file bytes identical",
+  "not_implemented": [
+    "SCARA controller/kinematics",
+    "CoreXY controller/kinematics",
+    "ESP32 direct motor firmware",
+    "native Wi-Fi motion adapter",
+    "unattended sensorless HOME physical verification"
+  ],
+  "offline_tests": "216 passed (20 new); no native acceptance"
+}

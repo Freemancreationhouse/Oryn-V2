@@ -592,6 +592,14 @@ def _detect_firmware():
                         if ver_match:
                             version = f"v{ver_match.group(1)}"
                         break
+                    elif 'grblhal' in response_lower:
+                        # grblHAL speaks a GRBL-compatible dialect, but has
+                        # not been physically accepted for unattended HOME in
+                        # this ORYN build. Report it separately and fail closed
+                        # until an adapter is verified for the machine.
+                        firmware_type = 'grblhal'
+                        version = response.strip()
+                        break
                     elif 'grbl' in response_lower and 'fluidnc' not in response_lower:
                         firmware_type = 'grbl'
                         # Try to extract version like "Grbl 1.1h"
