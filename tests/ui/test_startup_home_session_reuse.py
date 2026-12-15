@@ -16,13 +16,13 @@ def test_only_frontend_home_reference_can_invoke_send_home():
     end=src.index('function requiresSafeRun(label){', begin)
     body=src[begin:end]
     assert "await api('/api/motion/reference-status')" in body
-    assert "if(ref.physical_home_verified===true)" in body
+    assert "if(ref.home_reference_ready===true)" in body
     assert 'const startupHomed=' in body
     assert "ref.home_reported_success===true" in body
     assert "if(!startupHomed){" in body
     assert "await api('/send_home',{})" not in body
     assert "await api('/api/motion/confirm-home',{confirmed_center:true})" in body
-    assert "S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};" in body
+    assert "S.status={...(S.status||{}),home_reference_ready:true,physical_home_verified:true,home_reference_kind:'operator_confirmed',position_uncertain:false};" in body
 
 
 def test_no_backend_home_motion_changes_in_this_ui_release():

@@ -21,7 +21,8 @@ def test_new_execution_resets_virtual_layer_in_both_change_paths():
 
 def test_preview_never_draws_outside_visible_sand():
     parser = SCRIPT.split("function pointsForLive(coords){",1)[1].split("function waypointPosition",1)[0]
-    assert "const radius=82*Math.min(1,Math.max(0,p[1]));" in parser
+    assert "const radius=82*p[1];" in parser
+    assert "simplifyLiveGeometry(raw,tolerance)" in parser
     renderer = SCRIPT.split("function tableMarkup(){",1)[1].split("function paintSharedTable",1)[0]
     assert "clip-path=\"url(#oryn-table-sand-boundary)\"" in renderer
     assert '<circle r="84"/>' in renderer

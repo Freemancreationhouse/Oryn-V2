@@ -12,7 +12,7 @@ const names={home:['Dashboard','Your sand art studio'],gallery:['Pattern Library
 const QUICK_QUEUE_NAME='ORYN Quick Queue';
 const cleanFiles=['clear_from_out.thr','clear_from_in.thr','clear_sideway.thr','clear_from_out_mini.thr','clear_from_in_mini.thr','clear_sideway_mini.thr','clear_from_out_pro.thr','clear_from_in_pro.thr','clear_sideway_pro.thr','clear_from_out_Ultra.thr','clear_from_in_Ultra.thr'];
 let thumbnailBusy=false;
-const S={page:(location.hash.slice(1).split('?')[0]||'home').toLowerCase(),patterns:[],selected:null,coords:[],clean:'clear_from_out.thr',cleanCoords:[],gallery:[],previews:{},nextMini:{},playlists:[],status:null,serial:{},ports:[],online:false,led:{provider:'none'},ledStatus:null,rot:null,rho:null,version:'—',wifi:{mode:'unknown'},wifiNetworks:[],wifiSaved:[],search:'',view:'artwork',tableView:'live',rotation:0,active:0,msg:'',loading:false,connectionAttempt:0,selectedPort:'',calSpeed:30,calStep:.5,radialStep:.2,calBusy:{theta:false,rho:false},calFeedback:{theta:null,rho:null},calGuide:'reference',sequenceFiles:[],quickQueue:[],nextPick:'',configInfo:null,forge:{token:null,coords:[],points:0,status:'Ready',stats:{}}};
+const S={page:(location.hash.slice(1).split('?')[0]||'home').toLowerCase(),patterns:[],selected:null,coords:[],clean:'clear_from_out.thr',cleanCoords:[],gallery:[],previews:{},nextMini:{},playlists:[],status:null,serial:{},ports:[],online:false,led:{provider:'none'},ledStatus:null,rot:null,rho:null,version:'—',wifi:{mode:'unknown'},wifiNetworks:[],wifiSaved:[],search:'',view:'artwork',tableView:'live',rotation:0,active:0,msg:'',loading:false,connectionAttempt:0,selectedPort:'',calSpeed:30,calStep:.5,radialStep:.2,calBusy:{theta:false,rho:false},calFeedback:{theta:null,rho:null},calGuide:'reference',sequenceFiles:[],quickQueue:[],autoClean:true,nextPick:'',configInfo:null,forge:{token:null,coords:[],points:0,status:'Ready',stats:{}}};
 if(!names[S.page])S.page='home';
 const root=document.getElementById('oryn-root');
 root.setAttribute('data-oryn-design','studio-b-reference-match-r2');
@@ -149,7 +149,7 @@ function message(s,bad=false){S.msg=s;const target=document.querySelector('#oryn
 function svgFor(coords,rotation=0,progress=1){if(!Array.isArray(coords)||!coords.length)return `<svg viewBox="-105 -105 210 210" class="oryn-v2-viz" role="img" aria-label="Empty sand table"><circle r="100" fill="#20323b" stroke="#67747a" stroke-width="1.2"/><path d="M-100 0H100M0-100V100" stroke="#60727a" opacity=".25"/></svg>`;let points=coords.filter(x=>Array.isArray(x)&&Number.isFinite(x[0])&&Number.isFinite(x[1])&&x[1]>=0&&x[1]<=1).map(p=>{const a=p[0]+rotation*Math.PI/180;return [90*p[1]*Math.cos(a),90*p[1]*Math.sin(a)]});let all=points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' '),end=points[Math.max(0,Math.ceil(points.length*progress)-1)];return `<svg viewBox="-105 -105 210 210" class="oryn-v2-viz" role="img" aria-label="Theta rho artwork preview"><circle r="101" fill="#192931" stroke="#6b777a" stroke-width=".9"/>${[25,50,75,100].map(r=>`<circle r="${r}" fill="none" stroke="#56666b" stroke-opacity=".3" stroke-width=".4" stroke-dasharray="2 4"/>`).join('')}<path d="M-100 0H100 M0-100V100" stroke="#52656b" stroke-width=".35" opacity=".4"/><path d="${all}" fill="none" stroke="#ecd0a4" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round"/>${end?`<circle cx="${end[0]}" cy="${end[1]}" r="2" fill="#ee865e"/>`:''}</svg>`}
 // CP2K - Visualized *reported/queued* THR waypoints. No GRBL position sensor is implied.
 // The motion engine, controller settings and kinematics are untouched.
-const LIVE={file:'',loading:'',points:[],path:'',cumulative:[],length:0,displayed:0,target:0,animation:null,lastTick:0,lastReport:0,statusSeen:false,requestToken:0};
+const LIVE={file:'',loading:'',points:[],sourceIndices:[],sourceCount:0,path:'',cumulative:[],length:0,displayed:0,target:0,animation:null,lastTick:0,lastReport:0,statusSeen:false,requestToken:0};
 // ONE visual sand-table model shared by Home, Pattern Studio and Lighting.
 // This is a renderer of backend-REPORTED waypoint execution, not a sensor feed.
 // Do not fill it with the selected gallery pattern or write machine state here.
@@ -202,18 +202,54 @@ function paintSharedTable(){
 
 function activePattern(){return !!(S.status?.current_file&&(S.status?.is_running||S.status?.is_paused));}
 function liveFileName(){return leaf(S.status?.current_file||LIVE.file||'');}
-function pointsForLive(coords){
- const points=[];const cumulative=[];let length=0;
- const input=Array.isArray(coords)?coords:[];
- const stride=Math.max(1,Math.ceil(input.length/3500));
- for(let k=0;k<input.length;k++){if(k%stride!==0&&k!==input.length-1)continue;const p=input[k];if(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||p[1]<0||p[1]>1)continue;
-  // Keep the trajectory inside the actual sand inset, never over the rim.
-   const radius=82*Math.min(1,Math.max(0,p[1]));
-   const q=[radius*Math.cos(p[0]),radius*Math.sin(p[0])];
-  if(points.length)length+=Math.hypot(q[0]-points[points.length-1][0],q[1]-points[points.length-1][1]);
-  points.push(q);cumulative.push(length);
+// Preserve the geometry of long curved .thr paths. Uniform point skipping
+// creates straight-line shortcuts across loops and made the virtual sand
+// trace look like unintended diagonal moves, even though the motor source is
+// unchanged. Geometry-error simplification removes redundant points instead.
+// The tolerance is expressed in SVG viewBox units, not machine coordinates.
+function simplifyLiveGeometry(raw, tolerance){
+ if(raw.length<=2)return raw.map((_,i)=>i);
+ const keep=new Uint8Array(raw.length);keep[0]=1;keep[raw.length-1]=1;
+ const stack=[[0,raw.length-1]],limit=tolerance*tolerance;
+ while(stack.length){
+  const [a,b]=stack.pop();if(b-a<2)continue;
+  const pa=raw[a],pb=raw[b],dx=pb.x-pa.x,dy=pb.y-pa.y,dist=dx*dx+dy*dy;
+  let candidate=-1,maxError=limit;
+  for(let i=a+1;i<b;i++){
+   const pt=raw[i],x=pt.x-pa.x,y=pt.y-pa.y;
+   const t=dist>1e-12?Math.max(0,Math.min(1,(x*dx+y*dy)/dist)):0;
+   const ex=x-t*dx,ey=y-t*dy,error=ex*ex+ey*ey;
+   if(error>maxError){maxError=error;candidate=i;}
+  }
+  if(candidate!==-1){keep[candidate]=1;stack.push([a,candidate],[candidate,b]);}
  }
- return {points,cumulative,length,path:points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)).join(' ')};
+ const out=[];for(let i=0;i<keep.length;i++)if(keep[i])out.push(i);
+ return out;
+}
+function pointsForLive(coords){
+ const input=Array.isArray(coords)?coords:[],raw=[];
+ for(let i=0;i<input.length;i++){
+  const p=input[i];if(!Array.isArray(p)||!Number.isFinite(p[0])||!Number.isFinite(p[1])||p[1]<0||p[1]>1)continue;
+  const radius=82*p[1];raw.push({x:radius*Math.cos(p[0]),y:radius*Math.sin(p[0]),i});
+ }
+ // Start below a pixel of error; grow conservatively only for exceptionally
+ // complex files so low-powered Pi browsers do not render enormous SVGs.
+ let tolerance=.18,indices=simplifyLiveGeometry(raw,tolerance);
+ while(indices.length>20000&&tolerance<1.2){tolerance*=1.5;indices=simplifyLiveGeometry(raw,tolerance);}
+ const points=[],sourceIndices=[],cumulative=[];let length=0;
+ for(const k of indices){
+  const q=raw[k];if(points.length)length+=Math.hypot(q.x-points[points.length-1][0],q.y-points[points.length-1][1]);
+  points.push([q.x,q.y]);sourceIndices.push(q.i);cumulative.push(length);
+ }
+ return {points,sourceIndices,sourceCount:input.length,cumulative,length,path:points.map(([x,y],i)=>(i?'L':'M')+x.toFixed(3)+' '+y.toFixed(3)).join(' ')};
+}
+function liveSourceWaypointIndex(sourcePoint){
+ const src=LIVE.sourceIndices;if(!src||!src.length)return 0;
+ if(sourcePoint<=src[0])return 0;
+ if(sourcePoint>=src[src.length-1])return src.length-1;
+ let lo=0,hi=src.length-1;
+ while(lo+1<hi){const mid=(lo+hi)>>1;if(src[mid]<=sourcePoint)lo=mid;else hi=mid;}
+ const span=src[hi]-src[lo];return lo+(span>0?(sourcePoint-src[lo])/span:0);
 }
 function waypointPosition(index){
  const pts=LIVE.points;if(!pts.length)return [0,0,0];
@@ -257,7 +293,8 @@ function animateWaypoints(now){
 }
 function acceptReportedProgress(){
  const p=S.status?.progress;if(!activePattern()||!p||!(Number(p.total)>0)||!Number.isFinite(Number(p.current))||!LIVE.points.length)return;
- const idx=Math.max(0,Math.min(LIVE.points.length-1,(Number(p.current)/Number(p.total))*(LIVE.points.length-1)));
+ const sourcePoint=Math.max(0,Math.min((LIVE.sourceCount||p.total)-1,((Number(p.current)-1)/Math.max(1,Number(p.total)-1))*Math.max(0,(LIVE.sourceCount||p.total)-1)));
+ const idx=liveSourceWaypointIndex(sourcePoint);
  if(idx<LIVE.target-1){LIVE.displayed=0;LIVE.target=0;LIVE.animation=null;}
  if(Math.abs(idx-LIVE.target)<.001){paintLive();return;}
  if(LIVE.animationFrame)cancelAnimationFrame(LIVE.animationFrame);
@@ -274,7 +311,7 @@ async function ensureLiveFile(){
   // New execution: show only this drawing, not the previously completed star.
   tableBeginExecution();
   if(LIVE.animationFrame)cancelAnimationFrame(LIVE.animationFrame);
-  LIVE.file=name;LIVE.points=[];LIVE.cumulative=[];LIVE.path='';LIVE.length=0;LIVE.target=0;LIVE.displayed=0;LIVE.animation=null;LIVE.lastReport=0;
+  LIVE.file=name;LIVE.points=[];LIVE.sourceIndices=[];LIVE.sourceCount=0;LIVE.cumulative=[];LIVE.path='';LIVE.length=0;LIVE.target=0;LIVE.displayed=0;LIVE.animation=null;LIVE.lastReport=0;
   // A selected gallery design must never be painted onto the live sand.
   S.view='live';draw();
  }
@@ -299,7 +336,7 @@ function receiveLiveStatus(next){
  // the entire table. Wait for real progress before showing the new trace.
  if(nowRun&&!oldRun&&nowFile&&nowFile===LIVE.file&&LIVE.points.length){
   tableBeginExecution();
-  LIVE.file='';LIVE.loading='';LIVE.requestToken++;LIVE.points=[];LIVE.path='';LIVE.cumulative=[];LIVE.length=0;LIVE.displayed=0;LIVE.target=0;LIVE.animation=null;
+  LIVE.file='';LIVE.loading='';LIVE.requestToken++;LIVE.points=[];LIVE.sourceIndices=[];LIVE.sourceCount=0;LIVE.path='';LIVE.cumulative=[];LIVE.length=0;LIVE.displayed=0;LIVE.target=0;LIVE.animation=null;
  }
  // At completion/STOP show only the latest controller-reported waypoint,
  // rather than falsely jumping to the end of the selected pattern.
@@ -308,7 +345,7 @@ function receiveLiveStatus(next){
   LIVE.displayed=Math.max(LIVE.displayed,LIVE.target);LIVE.animation=null;
  }
  // The original listener omitted progress-only updates; render state changes and update the live overlay on every message.
- const changed=oldRun!==nowRun||oldFile!==nowFile||oldPause!==nowPause||old?.connection_status!==next?.connection_status||old?.is_homing!==next?.is_homing||JSON.stringify(old?.playlist?.files||[])!==JSON.stringify(next?.playlist?.files||[])||old?.physical_home_verified!==next?.physical_home_verified||old?.position_uncertain!==next?.position_uncertain||old?.last_position_check!==next?.last_position_check;
+ const changed=oldRun!==nowRun||oldFile!==nowFile||oldPause!==nowPause||old?.connection_status!==next?.connection_status||old?.is_homing!==next?.is_homing||JSON.stringify(old?.playlist?.files||[])!==JSON.stringify(next?.playlist?.files||[])||old?.home_reference_ready!==next?.home_reference_ready||old?.position_uncertain!==next?.position_uncertain||old?.last_position_check!==next?.last_position_check;
  if(changed)draw();
  if(activePattern())void ensureLiveFile();
  if(changed&&S.page==='home'&&next?.playlist?.files?.length){const p=next.playlist.files[next.playlist.current_index+1];if(p)void ensureNextPreview(p);}
@@ -319,7 +356,7 @@ function panel(inner,extra=''){return `<section class="oryn-v2-panel ${extra}">$
 const action=(key,title,kind='')=>`<button class="oryn-v2-action ${kind}" data-action="${key}">${title}</button>`;
 const details=arr=>arr.map(([k,v])=>`<div class="oryn-v2-detail"><span>${E(k)}</span><strong>${E(v)}</strong></div>`).join('');
 const warning=txt=>`<div class="oryn-v2-warning">${txt}</div>`;
-function safety(){const verified=!!(S.status?.physical_home_verified&&!S.status?.position_uncertain&&connected());const homed=!!(connected()&&(S.serial?.home_reported_success===true||S.status?.homing_success===true)&&!(S.serial?.position_uncertain||S.status?.position_uncertain));const center=Number(S.serial?.current_rho??S.status?.current_rho);const readyToConfirm=!verified&&homed&&Number.isFinite(center)&&Math.abs(center)<=0.02;return `<div class="oryn-v2-session-reference ${verified?'ok':'warn'}" role="status"><b>${verified?'✓ HOME verified for this session':readyToConfirm?'◉ HOME completed — center confirmation pending':'⚠ HOME not verified'}</b><small>${verified?'You may run another pattern without a repeated checkbox. ORYN retains commanded position while the controller reference stays reliable.':readyToConfirm?'The motor HOME already finished. Start asks only to confirm the real center once; it will NOT move HOME again.':'Go to Motion → run supervised HOME → visually confirm the real center before drawing.'}</small></div>`;}
+function safety(){const verified=!!(S.status?.home_reference_ready&&!S.status?.position_uncertain&&connected());const homed=!!(connected()&&(S.serial?.home_reported_success===true||S.status?.homing_success===true)&&!(S.serial?.position_uncertain||S.status?.position_uncertain));const center=Number(S.serial?.current_rho??S.status?.current_rho);const readyToConfirm=!verified&&homed&&Number.isFinite(center)&&Math.abs(center)<=0.02;return `<div class="oryn-v2-session-reference ${verified?'ok':'warn'}" role="status"><b>${verified?'✓ HOME referenced for this session':readyToConfirm?'◉ HOME movement complete — center confirmation pending':'⚠ HOME reference unavailable'}</b><small>${verified?(S.status?.home_reference_kind==='calibrated_stop_assumed'?'Mechanical-stop HOME accepted without another motor move or prompt. Physical center is assumed, not sensor-measured.':'Current session referenced. No repeated HOME is needed while position tracking remains reliable.'):readyToConfirm?'The motor HOME already finished. Start asks only to confirm the real center once; it will NOT move HOME again.':'Go to Motion → run supervised HOME → visually confirm the real center before drawing.'}</small></div>`;}
 function readiness(){return `${details([['Controller',connected()?'Connected':'Not connected'],['Motor state',S.status?.is_running?'Executing':S.status?.is_homing?'Homing':S.status?.is_paused?'Paused':'Idle / not verified'],['Theta calibration',S.status?.theta_calibrated?'Saved':'Not reported as calibrated'],['Radial calibration',S.status?.rho_calibrated?'Saved':'Not reported as calibrated'],['Home result',S.status?.homing_success===true?'Reported successful':S.status?.homing_success===false?'Failed / requires attention':'Not confirmed'],['Current radius (reported)',num(S.status?.current_rho)]])}`}
 function nextUpPath(p){return S.patterns.find(x=>leaf(x.path)===leaf(p))?.path||p;}
 function nextUpArt(p){
@@ -369,7 +406,7 @@ async function queueDirect(file,playNext){
  if(!p){message('Choose a valid sand-art pattern.',true);return}
  if(isRunning()&&!activePattern()){message('The machine is busy or homing. Wait for a pattern or STOP safely.',true);return}
  if(activePattern()){
-  if(!S.status?.physical_home_verified||S.status?.position_uncertain){message('HOME reference is uncertain; no new motion can be queued.',true);return}
+  if(!S.status?.home_reference_ready||S.status?.position_uncertain){message('HOME reference is uncertain; no new motion can be queued.',true);return}
   // Live Next Up accepts a position flag, performs no immediate motor movement,
   // and waits for the existing controller endpoint checks before transition.
   const result=await api('/api/v2/queue/next',{file_name:p.path,position:playNext?'next':'end'});
@@ -421,12 +458,27 @@ function oneTableViewer(){
  ${vector?`<div class="oryn-ref-vector-stage">${activePattern()?liveCanvas():svgFor(S.coords,S.rotation)}</div>`:sandScene()}
  </div>`;
 }
+async function loadQueueAutoClean(){
+ try{
+  const data=await api('/api/v2/queue/auto-clean');
+  S.autoClean=!!data.enabled;
+  draw();
+ }catch(e){
+  // Old installation/fetch failure: show the new release default but never
+  // claim an API result was received.
+  console.warn('Queue cleaning setting not yet available:',e.message);
+ }
+}
+function queueCleanControl(){
+ return `<div class="oryn-ref-clean-transition"><div><strong>↻ Auto-clean between patterns</strong><small>${S.autoClean?'Smart spiral: finishes one design, cleans the sand, then draws the next.':'Off: patterns can overlap on the same sand.'}</small></div><button type="button" data-action="toggle-auto-clean" aria-pressed="${S.autoClean}" title="Change automatic cleaning (only while idle)">${S.autoClean?'ON · Smart':'OFF'}</button></div>`;
+}
 function queueVisualPanel(){
  const playlist=S.status?.playlist,files=Array.isArray(playlist?.files)?playlist.files:[];
  const idx=Number.isInteger(playlist?.current_index)?playlist.current_index:0;
  const live=activePattern(),items=live?files.slice(idx+1):S.quickQueue;
  const choices=S.patterns.filter(p=>!p.name.toLowerCase().includes('clear'));
  return panel(`<div class="oryn-studio-cardhead"><strong>${live?'Up Next':'Your Queue'}</strong><span class="oryn-studio-quiet">${items.length} design${items.length===1?'':'s'}</span></div>
+ ${queueCleanControl()}
  <div class="oryn-ref-queue-selected">${items.length?items.map((file,k)=>`<div class="oryn-ref-queued-item">${patternImage(file,true)}<div><b>${E(S.patterns.find(p=>p.path===nextUpPath(file))?.name||leaf(file))}</b><small>Position ${k+1}</small></div><button data-action="${live?'next-remove':'draft-remove'}" data-index="${live?idx+k+1:k}" title="Remove this queued design">×</button></div>`).join(''):'<div class="oryn-ref-queue-empty">Choose a pattern below to add it to the queue.</div>'}</div>
  <div class="oryn-ref-queue-chooser-head"><b>Choose visually</b><button data-action="nav" data-page="gallery">Browse all →</button></div>
  <div class="oryn-ref-queue-picker">${choices.slice(0,10).map(p=>`<div class="oryn-ref-queue-pick">${patternImage(p,true)}<span title="${E(p.name)}">${E(p.name)}</span><div><button data-action="pattern-queue" data-path="${E(p.path)}" title="Add to queue">+ Queue</button><button data-action="pattern-next" data-path="${E(p.path)}" title="Play next">▶ Next</button></div></div>`).join('')||'<div class="oryn-ref-queue-empty">Library loading…</div>'}</div>
@@ -438,7 +490,7 @@ function nextUpPanel(){
  const live=activePattern(),items=live?files.slice(idx+1):S.quickQueue;
  const candidates=S.patterns.filter(p=>!p.name.toLowerCase().includes('clear'));
  const picked=S.nextPick||candidates[0]?.path||'';
- const canLive=live&&!S.status?.position_uncertain&&S.status?.physical_home_verified;
+ const canLive=live&&!S.status?.position_uncertain&&S.status?.home_reference_ready;
  return panel(`<div class="oryn-studio-cardhead"><strong>${live?'Up Next':'Quick Queue'}</strong><span class="oryn-studio-count">${items.length} design${items.length===1?'':'s'}</span></div>
  <div class="oryn-studio-queue-rows">${items.map((p,k)=>`<div class="oryn-studio-queue-row"><span class="oryn-studio-queue-n">${k+1}</span><span title="${E(p)}">${E(leaf(p).replace(/\.thr$/i,''))}</span>${live?`<button data-action="next-remove" data-index="${idx+k+1}" title="Remove from queue" aria-label="Remove ${E(leaf(p))}">×</button>`:`<button data-action="draft-remove" data-index="${k}" title="Remove from queue" aria-label="Remove ${E(leaf(p))}">×</button>`}</div>`).join('')||`<p class="oryn-studio-muted">${live?'Add a design from the library to play automatically after this one.':'Add patterns directly from the Library, then Play Queue.'}</p>`}</div>
  <label class="oryn-studio-smalllabel" for="next-pattern">Choose another design</label>
@@ -449,7 +501,7 @@ function nextUpPanel(){
 function home(){
  const running=activePattern(),name=running?leaf(S.status?.current_file).replace(/\.thr$/i,''):S.selected?.name||'Choose a design';
  const calibrated=!!(S.status?.theta_calibrated&&S.status?.rho_calibrated);
- const ready=!!(connected()&&S.status?.physical_home_verified&&!S.status?.position_uncertain);
+ const ready=!!(connected()&&S.status?.home_reference_ready&&!S.status?.position_uncertain);
  const recent=S.patterns.filter(p=>!p.name.toLowerCase().includes('clear')).slice(0,8);
  const pp=S.status?.progress||{};const progress=Number(pp.percentage)||((Number(pp.total)>0)?Number(pp.current)/Number(pp.total)*100:0);
  return `<div class="oryn-ref-home">
@@ -496,7 +548,7 @@ function calibrationGuide(){
   rho:`<h3>Teach the usable radius of THIS table</h3><p>From a physically established center reference, choose <b>Start radial teaching</b>. Use small + Y jogs to move the ball outward, slowing and reducing the step near the edge. Stop at the <b>safe usable drawing perimeter</b>, BEFORE any hard stop, and then save. A larger table normally needs a new saved radial travel value.</p><p>The displayed jog increment is in controller units—not millimetres of table diameter. Do not guess travel from the table diameter or from an old machine profile.</p>`,
   verify:`<h3>Confirm before drawing</h3><p>Check the physical HOME reference, the actual 360° return, and the center-to-safe-edge travel. The software may show “Saved” without confirming physical accuracy. Return the ball only through a known, safe path and verify both positions before running patterns.</p><p>Use one short supervised pattern first. Cleaning and full-length operation remain separate acceptance tests.</p>`
  };
- return panel(`<span class="oryn-v2-label">GUIDED MACHINE SETUP</span><h2>Calibrate your ORYN table in four steps</h2><p class="oryn-v2-slim">Follow the steps in order for a new table. Revisit only the relevant step when changing the table size. Calibration is physical teaching, not a change to motion mathematics.</p><div class="oryn-v2-guide-tabs">${stages.map(([key,name])=>`<button type="button" class="${S.calGuide===key?'active':''}" data-action="guide-step" data-step="${key}">${name}</button>`).join('')}</div><div class="oryn-v2-guide-explain" role="region" aria-label="Calibration instructions">${explain[S.calGuide]||explain.reference}</div>${S.calGuide==='verify'?details([['Controller',connected()?'Connected':'Disconnected'],['Physical home',S.status?.physical_home_verified?'Software verified; visually confirm':'Not physically verified'],['Theta 360° taught',S.rot?.calibrated?'Saved (verify physically)':'Not saved'],['Center to edge taught',S.rho?.calibrated?'Saved (verify physically)':'Not saved'],['Theta travel',S.rot?.theta_revolution_units!=null?Number(S.rot.theta_revolution_units).toFixed(3)+' controller units':'—'],['Radial travel',S.rho?.rho_travel_units!=null?Number(S.rho.rho_travel_units).toFixed(3)+' controller units':'—']]):''}<div class="oryn-v2-actionbar">${action('refresh-status','Refresh readings')}${action('stop','STOP','danger')}</div>`,'oryn-v2-guide');
+ return panel(`<span class="oryn-v2-label">GUIDED MACHINE SETUP</span><h2>Calibrate your ORYN table in four steps</h2><p class="oryn-v2-slim">Follow the steps in order for a new table. Revisit only the relevant step when changing the table size. Calibration is physical teaching, not a change to motion mathematics.</p><div class="oryn-v2-guide-tabs">${stages.map(([key,name])=>`<button type="button" class="${S.calGuide===key?'active':''}" data-action="guide-step" data-step="${key}">${name}</button>`).join('')}</div><div class="oryn-v2-guide-explain" role="region" aria-label="Calibration instructions">${explain[S.calGuide]||explain.reference}</div>${S.calGuide==='verify'?details([['Controller',connected()?'Connected':'Disconnected'],['Physical home',S.status?.home_reference_ready?'Controller referenced (sensorless = assumed)':'Not physically verified'],['Theta 360° taught',S.rot?.calibrated?'Saved (verify physically)':'Not saved'],['Center to edge taught',S.rho?.calibrated?'Saved (verify physically)':'Not saved'],['Theta travel',S.rot?.theta_revolution_units!=null?Number(S.rot.theta_revolution_units).toFixed(3)+' controller units':'—'],['Radial travel',S.rho?.rho_travel_units!=null?Number(S.rho.rho_travel_units).toFixed(3)+' controller units':'—']]):''}<div class="oryn-v2-actionbar">${action('refresh-status','Refresh readings')}${action('stop','STOP','danger')}</div>`,'oryn-v2-guide');
 }
 function calCard(axis){
  const theta=axis==='theta',c=theta?S.rot:S.rho,canJog=!!c?.active&&!S.calBusy[axis],notice=S.calFeedback[axis];
@@ -506,7 +558,7 @@ function calCard(axis){
  const instructions=theta?'Place a stationary angle reference. Jog slowly until exactly 360° is completed, then save.':'Start from the verified physical center. Jog outward in small increments; stop BEFORE a physical limit and save the safe drawing radius.';
  return `<section class="oryn-v2-calcard" id="cal-${id}"><div class="oryn-v2-calhead"><div><span class="oryn-v2-label">${theta?'STEP 2 • THETA':'STEP 3 • RHO'}</span><h3>${title}</h3></div><span class="oryn-v2-tag ${c?.calibrated?'verified':'pending'}">${c?.calibrated?'Previously saved':'Not calibrated'}</span></div><p class="oryn-v2-slim">${instructions}</p>${details([['Previously saved',val!=null?Number(val).toFixed(3)+' controller units':'Not saved'],['Session',canJog?'Teaching in progress':'Not started'],['Travel taught this session',c?.current_units!=null?Number(c.current_units).toFixed(3)+' controller units':'—']])}<div class="oryn-v2-cal-state ${c?.active?'active':'inactive'}"><b>${c?.active?'TEACHING SESSION ACTIVE':'TEACHING SESSION NOT ACTIVE'}</b><span>${c?.active?'Jog with the + and − buttons below. The numbers update after each confirmed move.':'Press Start teaching. Jogs become enabled ONLY after the Pi confirms an active session.'}</span></div><div class="oryn-v2-actionbar">${action('cal-start-'+id,c?.active?'Restart teaching session':theta?'Start rotation teaching':'Start radial teaching','primary')}${action('cal-refresh-'+id,'Check session status')}</div><div id="cal-feedback-${id}" class="oryn-v2-cal-feedback ${notice?.bad?'bad':notice?'ok':''}" role="status" aria-live="polite">${E(notice?.text||'No movement is permitted until the teaching session is active.')}</div><div class="oryn-v2-jog"><label class="oryn-v2-labeltext" for="${id}-step">Jog increment · controller units (smaller near the edge)</label><input id="${id}-step" class="oryn-v2-input" type="number" min="0.01" max="${theta?'25':'10'}" step="0.01" value="${step}"/><button type="button" data-action="cal-jog-minus-${id}" ${!canJog?'disabled title="Start teaching and confirm active session first"':''}>${theta?'↶ − Rotate':'← − Inward'}</button><button type="button" data-action="cal-jog-plus-${id}" ${!canJog?'disabled title="Start teaching and confirm active session first"':''}>${theta?'↷ + Rotate':'→ + Outward'}</button></div><div class="oryn-v2-actionbar"><button type="button" class="oryn-v2-action primary" data-action="cal-save-${id}" ${!canJog?'disabled':''}>${theta?'Save exactly 360°':'Save safe edge travel'}</button>${!theta?action('cal-cancel-rho','Cancel radial teaching'):''}</div><details class="oryn-v2-native-advanced"><summary>Advanced: enter an independently measured value</summary><p class="oryn-v2-slim">Only when you have physically measured the exact travel in controller units. This does not move motors, but overwrites the saved calibration.</p><div class="oryn-v2-actionbar"><input id="${id}-exact" class="oryn-v2-input" type="number" step="0.001" placeholder="Controller units" value="${val??''}"/>${action('cal-set-'+id,'Save measured value')}</div>${action('cal-reset-'+id,'Clear saved calibration','danger')}</details></section>`;
 }
-function motion(){return `<div class="oryn-v2-motion-top">${panel(`<span class="oryn-v2-label">MACHINE CONNECTION</span><h2>Controller connection</h2><p class="oryn-v2-slim">Select the detected USB controller and connect before teaching travel. Connection alone does not establish HOME.</p><select id="serial-select" class="oryn-v2-input"><option value="">Select serial port</option>${S.ports.map(p=>{const value=typeof p==='string'?p:p.device||p.port||p.path||'';return `<option value="${E(value)}" ${S.selectedPort===value?'selected':''}>${E(value)}</option>`}).join('')}</select><div class="oryn-v2-actionbar">${action('refresh-ports','Scan ports')}${action('connect-serial','Connect','primary')}${action('disconnect-serial','Disconnect')}</div>${details([['Connection',connected()?'Connected':'Disconnected'],['Port',S.serial?.port||'Not reported'],['Firmware',firmwareLabel()]])}`)}</div>${calibrationGuide()}${S.calGuide==='reference'?panel(`<span class="oryn-v2-label">STEP 1 · PHYSICAL CENTER REFERENCE</span><h2>HOME and position memory</h2>${warning('A saved coordinate is not physical HOME. The reference becomes trusted only after supervised HOME and your visual center confirmation. Never run HOME with motor power off or a blocked radial arm.')}${details([['Position reference',S.status?.physical_home_verified===true?'CONFIRMED for this controller session':'UNVERIFIED — patterns locked'],['HOME command',S.status?.homing_success===true?'Completed — confirm physical center':S.status?.homing_success===false?'Failed':'Not completed this session'],['Commanded theta',num(S.status?.current_theta)+' rad'],['Commanded radius',num(S.status?.current_rho)+' (0=center, 1=edge)'],['Tracking',S.status?.position_uncertain?'UNRELIABLE — HOME required':'Commanded/estimated, no sensor']])}<div class="oryn-v2-actionbar">${action('home-machine','1. Run supervised HOME','primary')}${S.status?.homing_success===true&&!S.status?.physical_home_verified?action('confirm-home','2. Confirm ball is at CENTER','primary'):''}${action('refresh-status','Refresh status')}${action('stop','STOP','danger')}</div><div class="oryn-v2-position-controls"><h3>Move using the saved table calibration</h3><p class="oryn-v2-slim">After center is verified, move the ball to the safe perimeter, observe it, then return to center. These are radial-only movements; they never reset theta or the controller. No need to drag the ball by hand.</p><div class="oryn-v2-actionbar"><button type="button" class="oryn-v2-action" data-action="move-perimeter" ${!S.status?.physical_home_verified?'disabled':''}>Move to safe perimeter →</button><button type="button" class="oryn-v2-action primary" data-action="move-center" ${!S.status?.physical_home_verified?'disabled':''}>← Return to center</button></div></div><p class="oryn-v2-slim">ORYN remembers commanded radius across successfully completed patterns while the same controller stays connected. Reconnect, restart, STOP during movement, missed steps or a controller reset requires a new HOME confirmation. This is not physical encoder feedback.</p>`):''}${S.calGuide==='theta'?`<div class="oryn-v2-calgrid">${calCard('theta')}</div>`:''}${S.calGuide==='rho'?`<div class="oryn-v2-calgrid">${calCard('rho')}</div>`:''}${S.calGuide==='verify'?panel(`<span class="oryn-v2-label">PHYSICAL VALIDATION</span><h2>Ready to verify, not yet certified</h2><p class="oryn-v2-slim">Saved values do not guarantee correct mechanical travel. Verify HOME and endpoint positions in person before enabling a drawing or cleaning cycle.</p><div class="oryn-v2-actionbar">${action('open-studio','Preview a short pattern','primary')}${action('stop','STOP','danger')}</div>`):''}`;}
+function motion(){return `<div class="oryn-v2-motion-top">${panel(`<span class="oryn-v2-label">MACHINE CONNECTION</span><h2>Controller connection</h2><p class="oryn-v2-slim">Select the detected USB controller and connect before teaching travel. Connection alone does not establish HOME.</p><select id="serial-select" class="oryn-v2-input"><option value="">Select serial port</option>${S.ports.map(p=>{const value=typeof p==='string'?p:p.device||p.port||p.path||'';return `<option value="${E(value)}" ${S.selectedPort===value?'selected':''}>${E(value)}</option>`}).join('')}</select><div class="oryn-v2-actionbar">${action('refresh-ports','Scan ports')}${action('connect-serial','Connect','primary')}${action('disconnect-serial','Disconnect')}</div>${details([['Connection',connected()?'Connected':'Disconnected'],['Port',S.serial?.port||'Not reported'],['Firmware',firmwareLabel()]])}`)}</div>${calibrationGuide()}${S.calGuide==='reference'?panel(`<span class="oryn-v2-label">STEP 1 · PHYSICAL CENTER REFERENCE</span><h2>HOME and position memory</h2>${warning('A saved coordinate alone is not HOME. If calibrated mechanical-stop startup HOME was armed and finished with controller Idle, ORYN reuses that assumed session reference just like Dune Weaver. It is not sensor-measured. Never run HOME with power off or a blocked arm.')}${details([['Position reference',S.status?.home_reference_ready===true?(S.status?.home_reference_kind==='calibrated_stop_assumed'?'READY — calibrated stop assumed':'READY — session referenced'):'NOT REFERENCED — patterns locked'],['HOME command',S.status?.homing_success===true?(S.status?.home_reference_ready?'Completed — no repeat HOME needed':'Completed — confirm center once'):(S.status?.homing_success===false?'Failed':'Not completed this session')],['Commanded theta',num(S.status?.current_theta)+' rad'],['Commanded radius',num(S.status?.current_rho)+' (0=center, 1=edge)'],['Tracking',S.status?.position_uncertain?'UNRELIABLE — HOME required':'Commanded/estimated, no sensor']])}<div class="oryn-v2-actionbar">${action('home-machine',S.status?.home_reference_ready?'Manual HOME again (only if needed)':'Run supervised HOME','primary')}${S.status?.homing_success===true&&!S.status?.home_reference_ready?action('confirm-home','2. Confirm ball is at CENTER','primary'):''}${action('refresh-status','Refresh status')}${action('stop','STOP','danger')}</div><div class="oryn-v2-position-controls"><h3>Move using the saved table calibration</h3><p class="oryn-v2-slim">Once the current-session HOME reference is ready, move the ball to the safe perimeter, observe it, then return to center. These are radial-only movements; they never reset theta or the controller. No need to drag the ball by hand.</p><div class="oryn-v2-actionbar"><button type="button" class="oryn-v2-action" data-action="move-perimeter" ${!S.status?.home_reference_ready?'disabled':''}>Move to safe perimeter →</button><button type="button" class="oryn-v2-action primary" data-action="move-center" ${!S.status?.home_reference_ready?'disabled':''}>← Return to center</button></div></div><p class="oryn-v2-slim">ORYN remembers commanded radius across successfully completed patterns while the same controller stays connected. Reconnect, restart, STOP during movement, missed steps or controller reset invalidates the reference; a newly completed and acknowledged startup HOME establishes another session reference if configured. This is not physical encoder feedback.</p>`):''}${S.calGuide==='theta'?`<div class="oryn-v2-calgrid">${calCard('theta')}</div>`:''}${S.calGuide==='rho'?`<div class="oryn-v2-calgrid">${calCard('rho')}</div>`:''}${S.calGuide==='verify'?panel(`<span class="oryn-v2-label">PHYSICAL VALIDATION</span><h2>Ready to verify, not yet certified</h2><p class="oryn-v2-slim">Saved values do not guarantee correct mechanical travel. Verify HOME and endpoint positions in person before enabling a drawing or cleaning cycle.</p><div class="oryn-v2-actionbar">${action('open-studio','Preview a short pattern','primary')}${action('stop','STOP','danger')}</div>`):''}`;}
 
 function light(){
  const led=S.led||{},cat=LIGHT_STUDIO.catalog,enabled=cat.verified===true;
@@ -665,8 +717,8 @@ async function supervisedHomeIfNeeded(){
    message('Position reference lost after interrupted/unconfirmed motion. Play will NOT auto-HOME. Use Calibration → HOME under supervision.',true);
    return false;
   }
-  if(ref.physical_home_verified===true){
-   S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
+  if(ref.home_reference_ready===true){
+   S.status={...(S.status||{}),home_reference_ready:true,physical_home_verified:ref.physical_home_verified===true,home_reference_kind:ref.home_reference_kind||'unknown',position_uncertain:false};
    return true;
   }
   // Sensorless startup HOME reports success but cannot measure the actual ball.
@@ -685,11 +737,11 @@ async function supervisedHomeIfNeeded(){
   }
   const confirmed=await api('/api/motion/confirm-home',{confirmed_center:true});
   if(confirmed?.success!==true)throw Error('Physical center confirmation was not accepted');
-  S.status={...(S.status||{}),physical_home_verified:true,position_uncertain:false};
+  S.status={...(S.status||{}),home_reference_ready:true,physical_home_verified:true,home_reference_kind:'operator_confirmed',position_uncertain:false};
   return true;
  }catch(e){message('Start blocked — position reference: '+e.message,true);await refreshStatus();return false}
 }
-function requiresSafeRun(label){if(!connected()){message('Controller not connected: use Calibration → Connect first.',true);return false}if(isRunning()){message('Controller is busy; stop/finish current execution first.',true);return false}if(!S.status?.physical_home_verified){message('HOME unverified. In Motion run supervised HOME and visually confirm the real CENTER before drawing.',true);return false}if(S.status?.position_uncertain){message('Controller position uncertain: HOME again before any movement.',true);return false}if(!S.status?.theta_calibrated||!S.status?.rho_calibrated){message('Theta and radial calibration must both be saved and verified before physical drawing.',true);return false}return true;}
+function requiresSafeRun(label){if(!connected()){message('Controller not connected: use Calibration → Connect first.',true);return false}if(isRunning()){message('Controller is busy; stop/finish current execution first.',true);return false}if(!S.status?.home_reference_ready){message('No current-session HOME reference. Check startup HOME result; never repeat HOME automatically from Play.',true);return false}if(S.status?.position_uncertain){message('Controller position uncertain: HOME again before any movement.',true);return false}if(!S.status?.theta_calibrated||!S.status?.rho_calibrated){message('Theta and radial calibration must both be saved and verified before physical drawing.',true);return false}return true;}
 async function safePrepareAndRun(kind){
  if(!connected()){message('Connect your controller first in Calibration.',true);return;}
  if(isRunning()){message('The machine is busy. Add the next design to the queue instead.',true);return;}
@@ -722,6 +774,15 @@ async function command(endpoint,data,label){try{const res=await api(endpoint,dat
 async function dispatchAction(event){const t=event.target.closest('[data-action]');if(!t)return;const a=t.dataset.action;try{
  if(a==='smart-start')return safePrepareAndRun('pattern');
  if(a==='pattern-queue'||a==='pattern-next')return queueDirect(t.dataset.path,a==='pattern-next');
+ if(a==='toggle-auto-clean'){
+  if(isRunning()){message('Finish or stop the current drawing before changing automatic cleaning.',true);return}
+  try{
+   const result=await api('/api/v2/queue/auto-clean',{enabled:!S.autoClean});
+   S.autoClean=!!result.enabled;draw();
+   message(S.autoClean?'Automatic full-surface cleaning is ON between designs.':'Automatic cleaning is OFF; queued drawings may overlap.');
+  }catch(e){message('Cleaning preference: '+e.message,true)}
+  return;
+ }
  if(a==='run-quick-queue')return safePrepareAndRun('quick-queue');
  if(a==='draft-remove'){const idx=Number(t.dataset.index);if(Number.isInteger(idx)&&idx>=0&&idx<S.quickQueue.length){await persistQuickQueue(S.quickQueue.filter((_,i)=>i!==idx));message('Removed from Quick Queue.')}return;}
  if(a==='next-priority')return queueDirect(document.getElementById('next-pattern')?.value||S.nextPick,true);
@@ -808,7 +869,7 @@ if(a==='confirm-home'){
  return;
 }
 if(a==='move-center'||a==='move-perimeter'){
- if(!connected()||isRunning()||!S.status?.physical_home_verified||S.status?.position_uncertain){message('HOME must be visually confirmed with an Idle controller. Do not use stale coordinates.',true);return}
+ if(!connected()||isRunning()||!S.status?.home_reference_ready||S.status?.position_uncertain){message('HOME session reference must be ready and controller Idle. Do not use stale coordinates.',true);return}
  if(a==='move-perimeter'&&(!S.status?.rho_calibrated||!S.status?.theta_calibrated)){message('Save and verify both theta and radial calibrations before moving to the perimeter.',true);return}
  if(!confirm('REAL RADIAL MOVEMENT to '+(a==='move-center'?'CENTER':'SAFE PERIMETER')+'. The movement uses the saved table travel and retains theta. Confirm clearance, correct size calibration and power cutoff access.'))return;
  const result=await command(a==='move-center'?'/move_to_center':'/move_to_perimeter',{},a==='move-center'?'Return to center':'Move to perimeter');
@@ -939,5 +1000,5 @@ document.body.addEventListener('change',async e=>{
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(names[p])selectPage(p)});
 function connectWS(){const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/status';let sock;try{sock=new WebSocket(url)}catch{return}sock.onopen=()=>{S.online=true;draw()};sock.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status_update')receiveLiveStatus(d.data)}catch(err){message('Live status update failed: '+err.message,true)}};sock.onclose=()=>{S.online=false;S.status=null;LIVE.animation=null;draw();setTimeout(connectWS,3000)};sock.onerror=()=>{S.online=false}}
 
-(async()=>{draw();connectWS();await Promise.allSettled([loadPatterns(),api('/api/version').then(d=>S.version=d.current||d.version||'—'),loadLed(),api('/serial_status').then(d=>S.serial=d)]);await loadQuickQueue();void pollLight();void loadLightModes();setInterval(()=>{if(['studio','home','light'].includes(S.page))void pollLight()},5000);if(S.page==='clean')await loadCoords(S.clean,true);if(S.page==='sequence')await loadPlaylists();if(S.page==='motion')await loadPortsAndCal();if(S.page==='system'||S.page==='network')await loadWifi(false);draw()})();
+(async()=>{draw();connectWS();await Promise.allSettled([loadPatterns(),api('/api/version').then(d=>S.version=d.current||d.version||'—'),loadLed(),api('/serial_status').then(d=>S.serial=d)]);await loadQuickQueue();await loadQueueAutoClean();void pollLight();void loadLightModes();setInterval(()=>{if(['studio','home','light'].includes(S.page))void pollLight()},5000);if(S.page==='clean')await loadCoords(S.clean,true);if(S.page==='sequence')await loadPlaylists();if(S.page==='motion')await loadPortsAndCal();if(S.page==='system'||S.page==='network')await loadWifi(false);draw()})();
 })();

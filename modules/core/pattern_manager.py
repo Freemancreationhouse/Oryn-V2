@@ -1261,6 +1261,53 @@ def get_clear_pattern_file(clear_pattern_mode, path=None, cache_data=None):
             return False
         return table_patterns[clear_pattern_mode]
 
+def first_rho_from_thr(file_path):
+    """Read ONLY the first valid rho waypoint to plan a radial cleaning transition.
+
+    A file may be large; never load all coordinates merely to choose cleaning
+    direction. Reject missing/malformed/out-of-bounds waypoints safely.
+    """
+    try:
+        with open(file_path, 'r', encoding='utf-8') as stream:
+            for line in stream:
+                text = line.strip()
+                if not text or text.startswith('#'):
+                    continue
+                fields = text.split()
+                if len(fields) < 2:
+                    return None
+                rho = float(fields[1])
+                if isnan(rho) or isinf(rho) or not 0.0 <= rho <= 1.0:
+                    return None
+                return rho
+    except (OSError, ValueError, TypeError):
+        return None
+    return None
+
+
+def choose_position_aware_clean(current_rho, next_pattern_file):
+    """Minimize radial travel to and from a full-table clearing spiral.
+
+    clear_from_in begins at rho=0 and ends at rho=1;
+    clear_from_out begins at rho=1 and ends at rho=0.
+    The actual controller motion/kinematics are NOT modified. Returns None if
+    a safe position/next path cannot be established; caller must stop the queue.
+    """
+    try:
+        current = float(current_rho)
+    except (TypeError, ValueError):
+        return None
+    if isnan(current) or isinf(current) or not 0.0 <= current <= 1.0:
+        return None
+    next_start = first_rho_from_thr(next_pattern_file)
+    if next_start is None:
+        return None
+    in_cost = abs(current - 0.0) + abs(next_start - 1.0)
+    out_cost = abs(current - 1.0) + abs(next_start - 0.0)
+    # Tie goes to outside-in, which finishes at physical center.
+    return 'clear_from_in' if in_cost < out_cost else 'clear_from_out'
+
+
 def is_clear_pattern(file_path):
     """Identify original bundled cleaning families, including Ultra variants.
 
@@ -1828,6 +1875,9 @@ async def run_theta_rho_files(file_paths, pause_time=0, clear_pattern=None, run_
     if state.current_playlist is None:
         state.current_playlist = file_paths
 
+    # This remains true across repeat cycles; cleaning is needed between the
+    # last design of a cycle and the first design of the next one as well.
+    previous_main_completed = False
     try:
         while True:
             # Shuffle main patterns if requested. Re-shuffle at the start of
@@ -1865,18 +1915,44 @@ async def run_theta_rho_files(file_paths, pause_time=0, clear_pattern=None, run_
                 state.pause_time_remaining = 0
                 state.original_pause_time = None
 
-                # Execute the pattern with optional clear pattern
+                # First design plays normally. Every subsequent design can
+                # have one full-table cleaning pass selected from the current
+                # radial endpoint AND the next file's initial radial waypoint.
+                # No HOME or controller coordinate reset is issued here.
                 queued_start = getattr(state, '_next_up_no_clean_start', None)
                 pending_extra = isinstance(queued_start, int) and idx >= queued_start
+                selected_clear = None if pending_extra else clear_pattern
+                automatic_transition = (previous_main_completed
+                    and bool(getattr(state, 'auto_clean_between_patterns', True))
+                    and not is_clear_pattern(file_path))
+                if automatic_transition:
+                    if (getattr(state, 'motion_position_uncertain', False)
+                            or not getattr(state, 'position_reference_verified', False)
+                            or not (getattr(state, 'conn', None) and state.conn.is_connected())):
+                        logger.error('ORYN auto-clean blocked: verified connected position required')
+                        state.stop_requested = True
+                        return
+                    selected_clear = choose_position_aware_clean(state.current_rho, file_path)
+                    if not selected_clear:
+                        logger.error('ORYN auto-clean blocked: unknown current/next radial position')
+                        state.stop_requested = True
+                        return
+                    # Fail CLOSED if this machine has no valid cleaning path.
+                    cleaning_file = get_clear_pattern_file(selected_clear, file_path, cache_data)
+                    if not cleaning_file or not os.path.isfile(cleaning_file):
+                        logger.error('ORYN auto-clean blocked: cleaning THR missing: %s', cleaning_file)
+                        state.stop_requested = True
+                        return
+                    logger.info('ORYN auto-clean before next design: %s (rho=%.5f, next=%s)',
+                                selected_clear, float(state.current_rho), os.path.basename(file_path))
                 completed = await run_theta_rho_file(
-                    file_path,
-                    is_playlist=True,
-                    clear_pattern=None if pending_extra else clear_pattern,
-                    cache_data=cache_data
+                    file_path, is_playlist=True,
+                    clear_pattern=selected_clear, cache_data=cache_data
                 )
                 if not completed:
                     logger.error('ORYN halted sequence after an unverified pattern or cleaning move')
                     return
+                previous_main_completed = not is_clear_pattern(file_path)
 
                 # Increment pattern counter (auto-home check happens after pause time)
                 state.patterns_since_last_home += 1
@@ -2301,7 +2377,12 @@ def get_status():
         "current_rho": state.current_rho,
         "firmware_version": state.firmware_version,
         "firmware_type": getattr(state, "firmware_type", None),
-        "physical_home_verified": bool(getattr(state, "position_reference_verified", False)),
+        "home_reference_ready": bool(getattr(state, "position_reference_verified", False)),
+        "home_reference_kind": (str(getattr(state, "home_reference_kind", "none"))
+                                if getattr(state, "position_reference_verified", False) else "none"),
+        "physical_home_verified": bool(getattr(state, "position_reference_verified", False)
+                                       and getattr(state, "home_reference_kind", "none")
+                                       in ("physical_sensors", "operator_confirmed")),
         "position_uncertain": bool(getattr(state, "motion_position_uncertain", False)),
         "position_type": "controller-commanded estimate (no physical encoder)",
         "last_position_check": getattr(state, "last_position_check", "not checked"),

@@ -15,7 +15,7 @@ const func=src.slice(start,end);
 
 async function runCase({ref, confirmations=[], afterHome, confirmResult={success:true}, connected=true, running=false}){
  const calls=[], messages=[], prompts=[], queue=[...confirmations];
- const S={status:{physical_home_verified:false,position_uncertain:false}};
+ const S={status:{home_reference_ready:false,physical_home_verified:false,position_uncertain:false}};
  let current={...ref};
  const ctx={
   S,
@@ -28,7 +28,7 @@ async function runCase({ref, confirmations=[], afterHome, confirmResult={success
    calls.push(name);
    if(name==='/api/motion/reference-status')return {...current};
    if(name==='/send_home'){current={...(afterHome??current)};return {success:true}}
-   if(name==='/api/motion/confirm-home') { if(confirmResult.success===true)current={...current,physical_home_verified:true};return confirmResult }
+   if(name==='/api/motion/confirm-home') { if(confirmResult.success===true)current={...current,home_reference_ready:true,physical_home_verified:true};return confirmResult }
    throw Error('Unexpected route '+name);
   }
  };
@@ -39,10 +39,10 @@ async function runCase({ref, confirmations=[], afterHome, confirmResult={success
 
 (async()=>{
  let n=0;
- // Existing verified session must never issue HOME even if frontend websocket snapshot is stale.
+ // Dune-style session reference must allow Play with NO confirmation and NO second HOME.
  {
-  const r=await runCase({ref:{connected:true,physical_home_verified:true,position_uncertain:false,current_rho:0.7,home_reported_success:true}});
-  assert.equal(r.ok,true);assert.deepEqual(r.calls,['/api/motion/reference-status']);assert.equal(r.prompts.length,0);assert.equal(r.S.status.physical_home_verified,true); n++;
+  const r=await runCase({ref:{connected:true,home_reference_ready:true,home_reference_kind:'calibrated_stop_assumed',physical_home_verified:false,position_uncertain:false,current_rho:0.7,home_reported_success:true}});
+  assert.equal(r.ok,true);assert.deepEqual(r.calls,['/api/motion/reference-status']);assert.equal(r.prompts.length,0);assert.equal(r.S.status.home_reference_ready,true);assert.equal(r.S.status.physical_home_verified,false);n++;
  }
  // Startup sensorless HOME completed: require only one physical-center acknowledgment (NO motor jog).
  {
@@ -76,7 +76,7 @@ async function runCase({ref, confirmations=[], afterHome, confirmResult={success
  }
  // If the session is verified and the ball now ends elsewhere, this is NOT a reason to HOME again.
  {
-  const r=await runCase({ref:{connected:true,physical_home_verified:true,position_uncertain:false,current_rho:0.83,home_reported_success:true}});
+  const r=await runCase({ref:{connected:true,home_reference_ready:true,home_reference_kind:'calibrated_stop_assumed',physical_home_verified:false,position_uncertain:false,current_rho:0.83,home_reported_success:true}});
   assert.equal(r.ok,true);assert.equal(r.calls.includes('/send_home'),false);n++;
  }
  // A missing or invalid physical-center coordinate cannot skip the home branch.

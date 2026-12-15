@@ -1,8 +1,11 @@
 """Read-only, fail-closed universal ORYN controller/machine workflow contract.
 
 The current Raspberry Pi application has a calibrated Theta/Rho executor and a
-USB serial GRBL-compatible transport. A modular *contract* is not evidence of
-new SCARA, CoreXY, IP/ESP32-direct or grblHAL implementations. Those require
+USB serial GRBL-compatible transport. Its connection manager includes a WebSocket
+class but does not select it during normal automatic connection. A modular *contract* is not evidence of
+new SCARA, CoreXY, Pi wireless motion or grblHAL implementations. The separate
+native Android project has documented ESP32-direct playback; it is not contained
+in this Pi source distribution. Those require
 independent adapters, safety validation and owner-native hardware acceptance.
 
 Never trust saved coordinates as a physical HOME measurement. This module does
@@ -21,11 +24,35 @@ CAPABILITY_CATALOG = (
     {'name': 'USB serial FluidNC', 'family': 'fluidnc', 'transport': 'usb_serial',
      'implementation': 'existing', 'physical_acceptance': 'machine_specific'},
     {'name': 'USB serial grblHAL', 'family': 'grblhal', 'transport': 'usb_serial',
-     'implementation': 'adapter_validation_required', 'physical_acceptance': 'pending'},
-    {'name': 'ESP32 direct firmware', 'family': 'esp32_direct', 'transport': 'usb_or_wifi',
-     'implementation': 'not_implemented', 'physical_acceptance': 'pending'},
-    {'name': 'Wi-Fi native motion transport', 'family': 'network_motion', 'transport': 'wifi',
-     'implementation': 'not_implemented', 'physical_acceptance': 'pending'},
+     'implementation': 'firmware_detection_exists_adapter_validation_required',
+     'physical_acceptance': 'pending'},
+    {'name': 'ESP32 / MKS DLC32 with FluidNC over USB serial', 'family': 'fluidnc_esp32',
+     'transport': 'usb_serial', 'implementation': 'existing_fluidnc_protocol_and_firmware_profiles',
+     'physical_acceptance': 'machine_specific'},
+    {'name': 'ESP32 custom GPIO calibration firmware', 'family': 'esp32_gpio_calibration',
+     'transport': 'usb_serial', 'implementation': 'existing_calibration_sketch_only',
+     'physical_acceptance': 'not_pattern_executor'},
+    {'name': 'Standalone ESP32-direct native Android', 'family': 'android_direct_esp32',
+     'transport': 'wifi', 'implementation': 'separate_android_project_documented',
+     'physical_acceptance': 'native_device_recheck_required'},
+    {'name': 'Pi WebSocketConnection class', 'family': 'pi_websocket', 'transport': 'wifi',
+     'implementation': 'connection_class_present_not_auto_selected',
+     'physical_acceptance': 'native_wifi_executor_not_accepted'},
+)
+
+# This is a source audit, not a claim that a binary/APK shipped with this archive.
+PLATFORM_CATALOG = (
+    {'name': 'Raspberry Pi / Linux server', 'id': 'pi',
+     'implementation': 'existing_runtime_source', 'acceptance': 'owner_motion_pass_prior_checkpoints'},
+    {'name': 'Windows desktop', 'id': 'windows',
+     'implementation': 'pyinstaller_and_inno_setup_build_sources_in_this_repository',
+     'acceptance': 'installer_build_and_clean_pc_native_recheck_required'},
+    {'name': 'Android / phone browser', 'id': 'android_browser',
+     'implementation': 'installable_web_app_manifest_and_service_workers_present',
+     'acceptance': 'offline_control_and_native_install_not_proved_by_manifest'},
+    {'name': 'Standalone Android app', 'id': 'android_native',
+     'implementation': 'independent_android_v10_4_1_project_not_in_this_repository',
+     'acceptance': 'source_report_offline_tests_pass_apk_native_recheck_required'},
 )
 
 MECHANISM_CATALOG = (
@@ -77,7 +104,7 @@ def startup_motion_allowed(*, firmware_type: Any, mechanism: Any,
 
 
 def transport_for_connection(connection: Any) -> str:
-    """Existing manager constructs SerialConnection; WebSocket is not accepted."""
+    """Report actual connection class; Wi-Fi remains unvalidated for Pi motion."""
     if connection is not None and 'websocket' in type(connection).__name__.lower():
         return 'wifi'
     return 'usb_serial'
@@ -133,6 +160,7 @@ def snapshot(state: Any) -> dict:
         next_step = 'ready_for_pattern'
     return {
         'version': 1,
+        'catalog_revision': 2,
         'transport': transport,
         'firmware': firmware,
         'mechanism': mechanism,
@@ -141,12 +169,14 @@ def snapshot(state: Any) -> dict:
         'adapter_reason': reason,
         'calibration_saved': calibrated,
         'position_reference_verified_this_session': position_verified,
+        'reference_kind': (str(getattr(state, 'home_reference_kind', 'none')) if position_verified else 'none'),
         'position_uncertain': uncertain,
         'startup_home': {
             'state': str(getattr(state, 'startup_home_state', 'disabled')),
             'sensor_verified_auto_mode_armed': sensor_home_armed,
             'calibrated_stop_supervised_mode_armed': calibrated_stop_armed,
-            'sensorless_requires_physical_center_confirmation': calibrated_stop_armed,
+            'sensorless_requires_physical_center_confirmation': (calibrated_stop_armed and not position_verified),
+            'sensorless_assumes_stop_as_reference_when_controller_acknowledges': calibrated_stop_armed,
         },
         'queue': {
             'automatic_clean_between_patterns': bool(getattr(state, 'auto_clean_between_patterns', True)),
@@ -158,8 +188,11 @@ def snapshot(state: Any) -> dict:
         'capabilities': {
             'controllers': list(CAPABILITY_CATALOG),
             'mechanisms': list(MECHANISM_CATALOG),
+            'platforms': list(PLATFORM_CATALOG),
         },
         'note': ('This is controller-reported position, not independent ball sensing. '
                  'Unattended HOME requires physically verified HOME feedback; '
-                 'SCARA/CoreXY/ESP32-direct and motion over Wi-Fi are not implemented in this build.'),
+                 'SCARA/CoreXY and standalone Pi Wi-Fi motion are not validated in this build. '
+                 'Pi WebSocket source exists but auto-connect uses USB; separate Android '
+                 'native ESP32 Direct project has its own motion implementation.'),
     }

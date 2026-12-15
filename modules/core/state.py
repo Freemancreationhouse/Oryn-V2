@@ -93,7 +93,8 @@ class AppState:
         # Firmware info (runtime only, detected on connect, not persisted)
         self.firmware_type = None  # 'fluidnc', 'grbl', or 'unknown'
         self.firmware_version = None  # e.g., "v3.7.2"
-        self.position_reference_verified = False  # Runtime only; never inferred from GRBL MPos
+        self.position_reference_verified = False  # Operational controller-session reference, NEVER from saved MPos
+        self.home_reference_kind = 'none'  # runtime only: physical_sensors / operator_confirmed / calibrated_stop_assumed
         self.controller_reported_mpos = None  # Read-only controller diagnostics
 
         # Angular homing compass reference point
@@ -117,6 +118,9 @@ class AppState:
         # When enabled, performs homing after X patterns during playlist execution
         self.auto_home_enabled = False
         self.auto_home_after_patterns = 5  # Number of patterns after which to auto-home
+        # User-facing Quick Queue/Play Next default: clear before the NEXT design,
+        # never before the first design and never by issuing HOME.
+        self.auto_clean_between_patterns = True
         self.patterns_since_last_home = 0  # Counter for patterns played since last home
 
         # Hard reset on theta reset (sends $Bye to FluidNC to reset machine position)
@@ -541,6 +545,7 @@ class AppState:
             "startup_calibrated_stop_home_enabled": self.startup_calibrated_stop_home_enabled,
             "auto_home_enabled": self.auto_home_enabled,
             "auto_home_after_patterns": self.auto_home_after_patterns,
+            "auto_clean_between_patterns": self.auto_clean_between_patterns,
             "hard_reset_theta": self.hard_reset_theta,
             "playlist_mode": self._playlist_mode,
             "pause_time": self._pause_time,
@@ -662,6 +667,7 @@ class AppState:
         self.startup_home_state = 'disabled'
         self.auto_home_enabled = data.get('auto_home_enabled', False)
         self.auto_home_after_patterns = data.get('auto_home_after_patterns', 5)
+        self.auto_clean_between_patterns = bool(data.get('auto_clean_between_patterns', True))
         self.hard_reset_theta = data.get('hard_reset_theta', False)
         self._playlist_mode = data.get("playlist_mode", "loop")
         self._pause_time = data.get("pause_time", 0)

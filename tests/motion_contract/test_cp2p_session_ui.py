@@ -7,12 +7,12 @@ ROOT = Path(__file__).resolve().parents[2]
 def test_cp2p_ui_reuses_server_verified_home_instead_of_duplicate_checkbox():
     src = (ROOT / 'static/dist/oryn-v2-live.js').read_text(encoding='utf-8')
     assert 'function safety(){const verified=' in src
-    assert 'S.status?.physical_home_verified&&!S.status?.position_uncertain&&connected()' in src
+    assert 'S.status?.home_reference_ready&&!S.status?.position_uncertain&&connected()' in src
     assert 'S.physicalCheck' not in src
     assert 'id="physical-check"' not in src
-    assert 'HOME verified for this session' in src
+    assert 'HOME referenced for this session' in src
     assert 'Go to Motion → run supervised HOME' in src
-    assert "old?.physical_home_verified!==next?.physical_home_verified" in src
+    assert "old?.home_reference_ready!==next?.home_reference_ready" in src
 
 
 def test_cp2p_frontend_checks_backend_home_and_motion_reference():
@@ -20,7 +20,7 @@ def test_cp2p_frontend_checks_backend_home_and_motion_reference():
     start = src.index('function requiresSafeRun(label){')
     end = src.index('async function command(', start)
     body = src[start:end]
-    for check in ['!connected()', 'isRunning()', '!S.status?.physical_home_verified',
+    for check in ['!connected()', 'isRunning()', '!S.status?.home_reference_ready',
                   'S.status?.position_uncertain', '!S.status?.theta_calibrated',
                   '!S.status?.rho_calibrated']:
         assert check in body

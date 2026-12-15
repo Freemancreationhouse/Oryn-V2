@@ -26,14 +26,17 @@ class TestCalibratedStopStartup(unittest.TestCase):
         self.assertEqual(evaluate_calibrated_stop_startup_home(
             enabled=True, homing_mode=0,theta_calibrated=True,rho_calibrated=True,busy=False),
             (True,'calibrated_stop_ready'))
-    def test_open_loop_does_not_self_attest_reference(self):
+    def test_armed_completed_calibrated_home_is_accepted_as_assumed_reference(self):
         main=(Path(__file__).resolve().parents[2]/'main.py').read_text()
         code=main[main.index('async def connect_and_home():'):main.index('    # Initialize LED controller based on saved configuration')]
         self.assertIn('state.position_reference_verified = False',code)
-        self.assertIn("state.startup_home_state = 'calibrated_stop_motion_done_confirm_center'",code)
+        self.assertIn("state.startup_home_state = 'calibrated_stop_referenced'",code)
+        self.assertIn("state.home_reference_kind = 'calibrated_stop_assumed'",code)
+        self.assertIn("controller_idle = await connection_manager.check_idle_async(timeout=8)",code)
+        self.assertIn("can_reuse_completed_calibrated_home(",code)
         self.assertIn('require_both_sensors=use_sensors',code)
         self.assertIn('return\n                finally:',code)
-        self.assertIn('operator must physically verify center before drawing',code)
+        self.assertIn('Physical center is ASSUMED, not sensor-measured.',code)
     def test_settings_are_explicit_and_persistent(self):
         main=(Path(__file__).resolve().parents[2]/'main.py').read_text()
         state=(Path(__file__).resolve().parents[2]/'modules/core/state.py').read_text()

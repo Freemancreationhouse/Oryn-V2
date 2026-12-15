@@ -1,0 +1,25 @@
+{
+  "checkpoint": "CP2T Pi Live Path Geometry Fidelity",
+  "baseline_archive": "ORYN_STUDIO_CP2S_PRESERVED_CAPABILITIES_FULL_SOURCE_20261214.zip",
+  "change_scope": "frontend_render_only",
+  "tracked_prior_files": 818,
+  "prior_unmodified": 812,
+  "modified": [
+    "frontend/v2-native/index.html",
+    "frontend/v2-native/oryn-v2-live.js",
+    "static/dist/index.html",
+    "static/dist/oryn-v2-live.js",
+    "tests/ui/test_live_sand_current_execution.py",
+    "tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "new_files": [
+    "ORYN_CP2T_TRACE_CHANGE_MANIFEST.json",
+    "ORYN_CP2T_TRACE_FIDELITY_RELEASE_20261214.md",
+    "scripts/DIAGNOSE_TRACING_READONLY.sh",
+    "tests/ui/test_live_geometry_faithful.py"
+  ],
+  "offline_tests": "225/225 PASS",
+  "pi_native_acceptance": "PENDING",
+  "phys_motor_control_file_changes": 0,
+  "note": "No calibration, G-code, machine limits, HOME, BLE/Wi-Fi, ESP32/GRBL, auto-clean, or physical motor-control changes."
+}

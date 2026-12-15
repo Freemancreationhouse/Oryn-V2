@@ -107,7 +107,7 @@ def test_ui_surface_preserves_routes_and_displays_direct_controls():
     for required in ('data-action="pattern-queue"','data-action="pattern-next"',
                      'data-action="run-quick-queue"','data-action="next-priority"',
                      "async function safePrepareAndRun(kind)","if(kind==='quick-queue')",
-                     "if(!S.status?.physical_home_verified||S.status?.position_uncertain)",
+                     "if(!S.status?.home_reference_ready||S.status?.position_uncertain)",
                      "await api('/api/motion/reference-status')", "await api('/api/motion/confirm-home'",
                      "async function persistQuickQueue", "async function loadQuickQueue",
                      "'/api/v2/queue/next'", "run_mode:'single'", "clear_pattern:'none'"):

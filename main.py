@@ -12,6 +12,7 @@ import logging
 from datetime import datetime
 from modules.connection import connection_manager
 from modules.connection.startup_home_policy import evaluate_startup_home, evaluate_calibrated_stop_startup_home
+from modules.connection.calibrated_home_reference import can_reuse_completed_calibrated_home
 from modules.connection.universal_workflow import (
     snapshot as universal_workflow_snapshot, startup_motion_allowed,
     transport_for_connection)
@@ -286,17 +287,41 @@ async def lifespan(app: FastAPI):
                         if use_sensors and state.homed_x and state.homed_y:
                             state.position_reference_verified = True
                             state.is_homed = True
+                            state.home_reference_kind = 'physical_sensors'
                             state.startup_home_state = 'sensor_homed'
                             logger.info('Startup HOME: both X/Y physical switches confirmed.')
                         elif not use_sensors:
-                            # A successful hard-stop seek is NOT a position
-                            # measurement. Preserve the established confirm-home
-                            # gate before any drawing or queue execution.
-                            state.position_reference_verified = False
-                            state.is_homed = False
-                            state.startup_home_state = 'calibrated_stop_motion_done_confirm_center'
-                            logger.warning('Automatic calibrated HOME motion complete; '
-                                           'operator must physically verify center before drawing.')
+                            # Dune-style crash-stop reference: reuse the HOME that
+                            # JUST completed, rather than seek the hard stop again
+                            # on Play. This is an operational ASSUMPTION, NOT a
+                            # physical sensor measurement. Never infer reference
+                            # from persisted positions or GRBL MPos alone.
+                            controller_idle = await connection_manager.check_idle_async(timeout=8)
+                            ready = can_reuse_completed_calibrated_home(
+                                armed=bool(getattr(state, 'startup_calibrated_stop_home_enabled', False)
+                                           and getattr(state, 'home_on_connect', True)),
+                                connected=bool(state.conn and state.conn.is_connected()),
+                                homing_mode=state.homing,
+                                theta_calibrated=bool(state.theta_calibrated and state.theta_revolution_units),
+                                rho_calibrated=bool(state.rho_calibrated and state.rho_travel_units),
+                                homing_success=state.last_homing_success,
+                                controller_idle=controller_idle,
+                                position_uncertain=state.motion_position_uncertain,
+                                stop_requested=state.stop_requested,
+                                commanded_radius=state.current_rho)
+                            if not ready:
+                                state.position_reference_verified = False
+                                state.is_homed = False
+                                state.startup_home_state = 'calibrated_stop_reference_unconfirmed'
+                                logger.error('Startup mechanical-stop HOME did not meet reference checks; Play blocked, no retry.')
+                                return
+                            state.position_reference_verified = True
+                            state.is_homed = True
+                            state.home_reference_kind = 'calibrated_stop_assumed'
+                            state.startup_home_state = 'calibrated_stop_referenced'
+                            logger.warning('Startup mechanical-stop HOME completed and controller is Idle: '
+                                           'session reference accepted, as in Dune Weaver. '
+                                           'No repeat HOME on Play. Physical center is ASSUMED, not sensor-measured.')
                         else:
                             state.position_reference_verified = False
                             state.startup_home_state = 'sensor_home_failed'
@@ -317,8 +342,9 @@ async def lifespan(app: FastAPI):
                 finally:
                     state.is_homing = False
 
-                # Preserve the existing opt-in playlist logic. No autoplay on an
-                # unverified, failed or sensorless HOME, even if old env is set.
+                # Preserve the existing separately opt-in playlist logic. No
+                # autoplay on a failed or unreferenced HOME; sensorless
+                # mechanical stop is an ASSUMED (not measured) reference.
                 if (os.getenv('ORYN_ALLOW_UNATTENDED_MOTION') == '1'
                         and state.auto_play_enabled and state.auto_play_playlist
                         and state.position_reference_verified
@@ -3209,6 +3235,7 @@ async def confirm_physical_home(request: PhysicalHomeConfirmation):
         raise HTTPException(status_code=409, detail="GRBL has not confirmed Idle; do not claim a verified HOME")
     state.position_reference_verified = True
     state.is_homed = True
+    state.home_reference_kind = 'operator_confirmed'
     state.save()  # Save estimated coordinates; reference trust itself is runtime-only.
     logger.info("ORYN physical center visually confirmed by operator for current connection session")
     return {"success": True, "physical_home_verified": True,
@@ -3216,11 +3243,21 @@ async def confirm_physical_home(request: PhysicalHomeConfirmation):
             "note": "Commanded position only; no physical position sensor fitted"}
 
 
+def _home_reference_fields():
+    ready = bool(getattr(state, 'position_reference_verified', False)
+                 and not getattr(state, 'motion_position_uncertain', False)
+                 and state.conn and state.conn.is_connected())
+    kind = str(getattr(state, 'home_reference_kind', 'none')) if ready else 'none'
+    return {'home_reference_ready': ready,
+            'home_reference_kind': kind,
+            'physical_home_verified': bool(ready and kind in ('physical_sensors', 'operator_confirmed'))}
+
+
 @app.get("/api/motion/reference-status", tags=["machine-calibration"])
 async def reference_status():
     return {"connected": bool(state.conn and state.conn.is_connected()),
             "home_reported_success": getattr(state, 'last_homing_success', None),
-            "physical_home_verified": bool(getattr(state, 'position_reference_verified', False)),
+            **_home_reference_fields(),
             "position_uncertain": bool(getattr(state, 'motion_position_uncertain', False)),
             "current_theta": state.current_theta, "current_rho": state.current_rho,
             "measured_physical_position": False}
@@ -3490,9 +3527,10 @@ async def set_calibrated_stop_startup(request: CalibratedStopStartupRequest):
     """Explicitly arm the EXISTING sensorless HOME routine once per boot.
 
     This is a physical seek to the mechanical stop. GRBL's motor position
-    cannot confirm the ball's physical center. The operator must first have
-    completed HOME, confirmed center, and taught both calibration values in
-    the CURRENT session before enabling it for future restarts.
+    cannot confirm the ball's physical center. Arming still requires an
+    operator-confirmed initial HOME and saved Theta/Rho calibration; once
+    armed, a subsequent ACK+Idle startup HOME establishes an *assumed*
+    Dune-style session reference without a second user HOME or prompt.
     """
     if request.enabled:
         if int(getattr(state, 'homing', 0) or 0) != 0:
@@ -3518,7 +3556,8 @@ async def set_calibrated_stop_startup(request: CalibratedStopStartupRequest):
     return {'success': True, 'enabled': state.startup_calibrated_stop_home_enabled,
             'applies_after_restart': True,
             'physical_position_feedback': False,
-            'requires_visual_center_confirmation_before_drawing': True}
+            'requires_visual_center_confirmation_before_drawing': False,
+            'reference_assumed_not_sensor_measured': True}
 
 
 @app.get('/api/motion/startup-home')
@@ -3529,8 +3568,8 @@ async def get_startup_sensor_home():
         'calibrated_stop_enabled': bool(getattr(state, 'startup_calibrated_stop_home_enabled', False)),
         'homing_mode': int(getattr(state, 'homing', 0) or 0),
         'startup_state': str(getattr(state, 'startup_home_state', 'disabled')),
-        'physical_home_verified': bool(getattr(state, 'position_reference_verified', False)),
-        'note': 'Sensor HOME can verify switches. Calibrated stop HOME can move automatically but needs visual physical-center confirmation before drawing.'
+        **_home_reference_fields(),
+        'note': 'Sensor HOME can verify switches. Once explicitly armed and successfully completed, calibrated mechanical-stop HOME establishes an ASSUMED controller-session position reference without another HOME on Play; it is not sensor feedback.'
     }
 
 
@@ -3571,7 +3610,7 @@ async def serial_status():
         "preferred_port": state.preferred_port,
         "firmware_type": getattr(state, 'firmware_type', None),
         "firmware_version": getattr(state, 'firmware_version', None),
-        "physical_home_verified": bool(getattr(state, 'position_reference_verified', False)),
+        **_home_reference_fields(),
         "position_uncertain": bool(getattr(state, 'motion_position_uncertain', False)),
         "current_theta": state.current_theta,
         "current_rho": state.current_rho,
