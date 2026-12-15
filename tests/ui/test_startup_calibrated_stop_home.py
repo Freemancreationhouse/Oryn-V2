@@ -32,7 +32,9 @@ class TestCalibratedStopStartup(unittest.TestCase):
         self.assertIn('state.position_reference_verified = False',code)
         self.assertIn("state.startup_home_state = 'calibrated_stop_referenced'",code)
         self.assertIn("state.home_reference_kind = 'calibrated_stop_assumed'",code)
-        self.assertIn("controller_idle = await connection_manager.check_idle_async(timeout=8)",code)
+        self.assertNotIn("controller_idle = await connection_manager.check_idle_async(timeout=8)",code)
+        # connection_manager.home() already waits for confirmed GRBL Idle.
+        # Extra polling here previously discarded the valid session reference.
         self.assertIn("can_reuse_completed_calibrated_home(",code)
         self.assertIn('require_both_sensors=use_sensors',code)
         self.assertIn('return\n                finally:',code)

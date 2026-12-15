@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "source_checks_pass": true,
+  "source_checks": {
+    "pi_theta_rho_executor": {
+      "source_path": "modules/core/pattern_manager.py",
+      "found": true,
+      "sha256": "fe77e7c0a21a5008c59a76600f0ea4c214d98c139ae43dc593f5220b5e974976"
+    },
+    "pi_serial_controller": {
+      "source_path": "modules/connection/connection_manager.py",
+      "found": true,
+      "sha256": "828f855330d838941dbf0248537d79c5858e8cd775b46ae4ac9f017d76402257"
+    },
+    "pi_websocket_class": {
+      "source_path": "modules/connection/connection_manager.py",
+      "found": true,
+      "sha256": "828f855330d838941dbf0248537d79c5858e8cd775b46ae4ac9f017d76402257"
+    },
+    "pi_auto_connect_usb_default": {
+      "source_path": "modules/connection/connection_manager.py",
+      "found": true,
+      "sha256": "828f855330d838941dbf0248537d79c5858e8cd775b46ae4ac9f017d76402257"
+    },
+    "esp32_fluidnc_firmware": {
+      "source_path": "firmware/kinetiq_motion/config.yaml",
+      "found": true,
+      "sha256": "97adabddbd02389f62a8057f0cc5b44dfa9667e4683aa8d2e248ab3c810597fe"
+    },
+    "esp32_28byj48_firmware": {
+      "source_path": "firmware/kinetiq_motion_mini_pro/config (28BYJ-48 variant).yaml",
+      "found": true,
+      "sha256": "19eb8a08eef61036cf6f388198c4d6421b8c1bd2663e2fcd9d244016979c0496"
+    },
+    "esp32_calibration_sketch": {
+      "source_path": "steps_calibration/steps_calibration_esp32.ino",
+      "found": true,
+      "sha256": "da5669f40b3155172d2c0f40173e24429a110bd810dcbfd869b28fb35305a6d1"
+    },
+    "windows_pyinstaller": {
+      "source_path": "packaging/windows/ORYN.spec",
+      "found": true,
+      "sha256": "31e1d3a2767f5073b8e3e3753b27a56a2731b1650a4ef795e87e233627938876"
+    },
+    "windows_inno_setup": {
+      "source_path": "packaging/windows/ORYN.iss",
+      "found": true,
+      "sha256": "c36cfbe530ae80ae3b48ca04d4edc091db54324f96b4e833ae5b90a279016ccc"
+    },
+    "windows_build_script": {
+      "source_path": "build-ORYN-Setup-FINAL.bat",
+      "found": true,
+      "sha256": "2e75677732236a3311d0754aca5c2d7ccbcfbfe8d70c87be0ca3190e9fd673f0"
+    },
+    "web_mobile_install_manifest": {
+      "source_path": "static/site.webmanifest",
+      "found": true,
+      "sha256": "6ef0df23b3057f02b8c750c44e05a02badab7427e2f1db11a6f446f337408dc1"
+    },
+    "web_service_worker": {
+      "source_path": "static/dist/sw.js",
+      "found": true,
+      "sha256": "8463c0329c0515590676cba2df9a3967ef725ba5bd3431d64a387c165f1cf0dd"
+    },
+    "locked_option_b_frontend": {
+      "source_path": "static/dist/oryn-v2-live.js",
+      "found": true,
+      "sha256": "cbcac67d177c473f323685c91c1bbad97d435b09ed1ca1346e996bc5456093e6"
+    },
+    "position_aware_cleaning": {
+      "source_path": "modules/core/pattern_manager.py",
+      "found": true,
+      "sha256": "fe77e7c0a21a5008c59a76600f0ea4c214d98c139ae43dc593f5220b5e974976"
+    },
+    "home_session_gate": {
+      "source_path": "modules/connection/universal_workflow.py",
+      "found": true,
+      "sha256": "6a44d7dc6e38f8a88517d421cabe45e5b961220c1c7e235329e8d84e8b37a541"
+    },
+    "legacy_qml_touch_panel": {
+      "source_path": "kinetiq-motion-touch/qml/main.qml",
+      "found": true,
+      "sha256": "5e77dc6345c648a36de2b424bfb8609943fef6ed9d714a08fc7dec5faffe4ecd"
+    }
+  },
+  "not_in_this_repository": [
+    "native Android V10.4.1 Java/Gradle source",
+    "Android APK",
+    "Windows installer EXE"
+  ],
+  "native_hardware_acceptance": "not_performed_by_this_script",
+  "notes": [
+    "ESP32 FluidNC USB works through existing protocol when configured and native-validated.",
+    "A Pi WebSocket class exists but automatic Pi wireless controller connection is not enabled.",
+    "The standalone Android Direct ESP32 source is a separate project; do not overwrite it.",
+    "Windows packaging sources exist, not a built/tested EXE in this archive."
+  ]
+}

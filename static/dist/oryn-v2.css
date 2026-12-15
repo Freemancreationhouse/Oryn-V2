@@ -479,3 +479,12 @@ body{margin:0;background:#08131d}
 .oryn-ref-studio-top .oryn-ref-studio-modes{align-items:center}
 @media(max-width:720px){.oryn-ref-studio-stage{height:min(72vw,64vh);min-height:250px}.oryn-ref-view-switch button{min-width:92px;padding:8px 10px}}
 @media(max-width:520px){.oryn-ref-studio-stage{height:min(80vw,52vh);min-height:220px}.oryn-ref-view-switch button{min-width:85px}}
+
+/* ORYN auto-clean queue control: additive, approved Option B visual language. */
+.oryn-ref-clean-transition{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:12px;border:1px solid rgba(83,185,187,.35);border-radius:12px;background:rgba(20,47,59,.60)}
+.oryn-ref-clean-transition>div{display:grid;gap:4px;min-width:0}
+.oryn-ref-clean-transition strong{font-size:13px;font-weight:650;color:#e7eff1}
+.oryn-ref-clean-transition small{font-size:11px;line-height:1.4;color:#a6bbca}
+.oryn-ref-clean-transition button{white-space:nowrap;padding:8px 12px;border:1px solid #34b4b6;background:#134f58;border-radius:9px;color:#e9fbfb;cursor:pointer;font-size:12px;font-weight:700}
+.oryn-ref-clean-transition button[aria-pressed="false"]{border-color:#556a78;background:#263340;color:#cad2dd}
+@media(max-width:600px){.oryn-ref-clean-transition{flex-wrap:wrap}.oryn-ref-clean-transition button{width:100%}}

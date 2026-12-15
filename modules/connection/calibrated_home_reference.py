@@ -7,7 +7,7 @@ This is only called AFTER an explicitly armed startup HOME command completes.
 
 def can_reuse_completed_calibrated_home(*, armed, connected, homing_mode,
                                          theta_calibrated, rho_calibrated,
-                                         homing_success, controller_idle,
+                                         homing_success,
                                          position_uncertain, stop_requested,
                                          commanded_radius):
     try:
@@ -16,5 +16,5 @@ def can_reuse_completed_calibrated_home(*, armed, connected, homing_mode,
         centered = False
     return bool(armed and connected and int(homing_mode) == 0
                 and theta_calibrated and rho_calibrated
-                and homing_success is True and controller_idle
+                and homing_success is True
                 and not position_uncertain and not stop_requested and centered)

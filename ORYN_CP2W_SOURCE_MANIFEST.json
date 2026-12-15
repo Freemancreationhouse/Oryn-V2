@@ -1,0 +1,40 @@
+{
+  "release": "CP2W",
+  "baseline": "ORYN_STUDIO_CP2V_DUNE_HOME_REUSE_COMPLETE_20261215.zip",
+  "old_members": 826,
+  "modified_existing": [
+    {
+      "path": "oryn/main.py",
+      "old_sha256": "2b0e22321cc56ed5612c0c1b5fba449296ced509e556a3bf6d57ddc06c704f27",
+      "new_sha256": "5014941e7364f345941f0e8f9b60829fc244e95eb85200b3f6511b8dca6e5db8"
+    },
+    {
+      "path": "oryn/modules/connection/calibrated_home_reference.py",
+      "old_sha256": "b6dee2a5a97151b705713a6e263c330fde02cdab708305c382e4d5f8971901e7",
+      "new_sha256": "e554349c4c0898199ffc284349917463e320347c5cf3cfd15dc0afde5c9b3d8d"
+    },
+    {
+      "path": "oryn/tests/ui/test_dune_style_startup_reference.py",
+      "old_sha256": "aac5370ac355b362916bd939cb2d93582011718ad4b3e9f3066d13229e635850",
+      "new_sha256": "e7aaad781940713ef8672f027854c1cc78c34b87c850a0b3602d5cecdb04fbf1"
+    },
+    {
+      "path": "oryn/tests/ui/test_startup_calibrated_stop_home.py",
+      "old_sha256": "12814c4b6e6cb4117dc872c4192259507372595fb072e9eb1666f62e3c2707a7",
+      "new_sha256": "62b7203d34742c94594b4f8bf2d78a75bf65bf4f3c9adfb7376c7d06c3756a46"
+    }
+  ],
+  "added": [
+    {
+      "path": "oryn/ORYN_CP2W_DUNE_STARTUP_HOME_REFERENCE_FIX_20261215.md",
+      "sha256": "554f7d0e999b0cd925382b93c2f5ce8d191832476484703ae0f666cc849bb60e"
+    },
+    {
+      "path": "oryn/scripts/DIAGNOSE_HOME_SESSION_READONLY.sh",
+      "sha256": "871b657f2e2259a972e4cebddbcd9853e35e3f131017710149e7f1544cb767cd"
+    }
+  ],
+  "byte_identical_unmodified": 822,
+  "offline_tests": "231 passed",
+  "hardware_acceptance": "pending"
+}

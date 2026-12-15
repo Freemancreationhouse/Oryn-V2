@@ -1,0 +1,17 @@
+{
+  "checkpoint": "CP2Y",
+  "base": "CP2X complete 2026-12-15",
+  "reported_pi_error": "TypeError can_reuse_completed_calibrated_home missing controller_idle after successful HOME",
+  "root_cause": "CP2X incremental ZIP omitted CP2W changed helper file; mixed CP2V helper and CP2X main.py",
+  "github_update_paths": [
+    "modules/connection/calibrated_home_reference.py",
+    "tests/ui/test_cp2y_startup_callable_overlay_contract.py",
+    "ORYN_CP2Y_FIX_STARTUP_REFERENCE_TYPEERROR_20261215.md",
+    "ORYN_CP2Y_HOME_HELPER_DEPENDENCY_MANIFEST.json"
+  ],
+  "original_source_paths_retained": 833,
+  "existing_main_unchanged": true,
+  "motion_driver_unchanged": true,
+  "tested_behavior": "Completed controller-acknowledged HOME establishes assumed current-session reference; no repeat HOME or second Idle poll",
+  "raspberry_pi_native_acceptance": "PENDING"
+}

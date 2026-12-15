@@ -6,7 +6,7 @@ from modules.connection.calibrated_home_reference import can_reuse_completed_cal
 ROOT=Path(__file__).resolve().parents[2]
 BASE=dict(armed=True, connected=True, homing_mode=0,
           theta_calibrated=True, rho_calibrated=True,
-          homing_success=True, controller_idle=True,
+          homing_success=True,
           position_uncertain=False, stop_requested=False,
           commanded_radius=0.0)
 
@@ -19,7 +19,7 @@ def test_failure_cases_never_acquire_trust():
     for key,value in {
         'armed':False, 'connected':False, 'homing_mode':1,
         'theta_calibrated':False,'rho_calibrated':False,
-        'homing_success':False,'controller_idle':False,
+        'homing_success':False,
         'position_uncertain':True,'stop_requested':True,
         'commanded_radius':0.2
     }.items():
@@ -29,16 +29,26 @@ def test_failure_cases_never_acquire_trust():
         assert not ready(**{**BASE,'commanded_radius':bad})
 
 
-def test_startup_bridge_only_accepts_after_home_and_idle():
+def test_startup_bridge_trusts_home_executor_terminal_ack_without_second_poll():
     src=(ROOT/'main.py').read_text()
     block=src[src.index('async def connect_and_home():'):src.index('    # Initialize LED controller based on saved configuration')]
-    assert block.index('success = await asyncio.to_thread(connection_manager.home') < block.index('controller_idle = await connection_manager.check_idle_async')
-    assert block.index('controller_idle = await connection_manager.check_idle_async') < block.index("state.home_reference_kind = 'calibrated_stop_assumed'")
+    assert block.index('success = await asyncio.to_thread(connection_manager.home') < block.index("state.home_reference_kind = 'calibrated_stop_assumed'")
+    # A successful connection_manager.home() already checked the controller's
+    # original jog, full travel and Idle state. Duplicated polling caused false negatives.
+    assert 'controller_idle = await connection_manager.check_idle_async' not in block
     assert "state.startup_home_state = 'calibrated_stop_referenced'" in block
     assert "state.startup_home_state = 'calibrated_stop_reference_unconfirmed'" in block
     assert 'state.position_reference_verified = False' in block
     assert 'state.position_reference_verified = True' in block
     assert 'require_both_sensors=use_sensors' in block
+
+
+def test_no_second_idle_check_or_home_command_on_successful_boot():
+    src=(ROOT/'main.py').read_text()
+    block=src[src.index('async def connect_and_home():'):src.index('    # Initialize LED controller based on saved configuration')]
+    assert block.count('connection_manager.home, 120') == 1
+    assert block.count('connection_manager.check_idle_async') == 0
+    assert "home_reference_kind = 'calibrated_stop_assumed'" in block
 
 
 def test_references_advertise_method_not_false_sensor_proof():

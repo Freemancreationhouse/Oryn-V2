@@ -1,0 +1,46 @@
+{
+  "release": "ORYN_STUDIO_POSITION_AWARE_AUTO_CLEAN",
+  "baseline": "ORYN_STUDIO_PLAY_NEVER_HOME_FULL_REPLACEMENT_20261213.zip",
+  "existing_members_preserved": 805,
+  "changed_existing": {
+    "frontend/v2-native/oryn-v2-live.js": {
+      "old": "0b4f7d909e80f634e9b50f9f96d18f9636a660ce58eb5e8b103fcc8ecd640315",
+      "new": "cbcac67d177c473f323685c91c1bbad97d435b09ed1ca1346e996bc5456093e6"
+    },
+    "frontend/v2-native/oryn-v2.css": {
+      "old": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75",
+      "new": "9f9d437b9229d0022e522d4976655bfdc94a30bd8a85846c597d81715f2a6e92"
+    },
+    "main.py": {
+      "old": "bca695e4a58d6b5975ab713852a9006ebdbf58c6184f532650cf4e5845ba5ca0",
+      "new": "0b254fcb286f268ff2ce9024453277ef1da31d0d92cd69d3b74b93848c290af9"
+    },
+    "modules/core/pattern_manager.py": {
+      "old": "085ec4cd80ac75b3053308075ed6514ed7b82156c43c029aadf29f59c6effed2",
+      "new": "fe77e7c0a21a5008c59a76600f0ea4c214d98c139ae43dc593f5220b5e974976"
+    },
+    "modules/core/state.py": {
+      "old": "4eb6d05497878e55e75519a1abd86a904296cbf0e6e67888166e268775d44c38",
+      "new": "7a98895771c42c6b10a216f6ea7bb5497081ffe957867627ecd8c06083237ce6"
+    },
+    "static/dist/oryn-v2-live.js": {
+      "old": "0b4f7d909e80f634e9b50f9f96d18f9636a660ce58eb5e8b103fcc8ecd640315",
+      "new": "cbcac67d177c473f323685c91c1bbad97d435b09ed1ca1346e996bc5456093e6"
+    },
+    "static/dist/oryn-v2.css": {
+      "old": "d0504b40b56a77e7242a0dbb17c936e25d6f979bccd8a28c3b4be7ee61e24c75",
+      "new": "9f9d437b9229d0022e522d4976655bfdc94a30bd8a85846c597d81715f2a6e92"
+    }
+  },
+  "added_files": [
+    "ORYN_STUDIO_POSITION_AWARE_AUTO_CLEAN_RELEASE_20261213.md",
+    "tests/ui/test_auto_clean_between_patterns.py"
+  ],
+  "protected_home_connection_source": {
+    "modules/connection/connection_manager.py": "5df7819f92bafb8fa2bf85acfa9c40e8e75ea48d5f42c77ef0e97fd8ee7befb0"
+  },
+  "motion_math": "UNCHANGED; existing pattern_manager used for queue dispatch only",
+  "startup_home": "UNCHANGED; sensorless unattended physical center not verified",
+  "offline_tests": "196/196 Python tests PASS",
+  "native_hardware": "NOT_TESTED"
+}
