@@ -1,0 +1,32 @@
+{
+  "checkpoint": "CP2X",
+  "base": "CP2W DUNE HOME single authority complete 2026-12-15",
+  "baseline_files": 829,
+  "unchanged_files": 822,
+  "changed_files": [
+    "frontend/v2-native/index.html",
+    "frontend/v2-native/oryn-v2-live.js",
+    "main.py",
+    "static/dist/index.html",
+    "static/dist/oryn-v2-live.js",
+    "tests/ui/test_live_geometry_faithful.py",
+    "tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "added_files": [
+    "ORYN_CP2X_DUNE_STARTUP_CONNECTION_HANDOFF_20261215.md",
+    "tests/ui/test_boot_connect_home_handshake.py",
+    "scripts/VERIFY_DUNE_BOOT_FLOW_READONLY.sh",
+    "ORYN_CP2X_SOURCE_CHANGE_MANIFEST.json"
+  ],
+  "test_results": {
+    "offline_motion_ui": "237/237 PASS",
+    "browser_boot_flow": "PASS with mocked backend states",
+    "raspberry_pi_native": "NOT RUN"
+  },
+  "motor_backend_unchanged": [
+    "modules/connection/connection_manager.py",
+    "modules/core/pattern_manager.py",
+    "modules/core/state.py"
+  ],
+  "reference_kind": "sensorless stop assumed, not measured"
+}

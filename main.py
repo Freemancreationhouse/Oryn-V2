@@ -296,7 +296,13 @@ async def lifespan(app: FastAPI):
                             # on Play. This is an operational ASSUMPTION, NOT a
                             # physical sensor measurement. Never infer reference
                             # from persisted positions or GRBL MPos alone.
-                            controller_idle = await connection_manager.check_idle_async(timeout=8)
+                            # The HOME executor has ALREADY required valid GRBL
+                            # movement, a fresh Idle response and completion before
+                            # returning True. Dune Weaver uses this HOME outcome as
+                            # its session reference. An additional status query here
+                            # can lose an Idle response and incorrectly reject a
+                            # successfully completed HOME, making Play demand HOME
+                            # again. Do not poll or move the motors a second time.
                             ready = can_reuse_completed_calibrated_home(
                                 armed=bool(getattr(state, 'startup_calibrated_stop_home_enabled', False)
                                            and getattr(state, 'home_on_connect', True)),
@@ -305,7 +311,6 @@ async def lifespan(app: FastAPI):
                                 theta_calibrated=bool(state.theta_calibrated and state.theta_revolution_units),
                                 rho_calibrated=bool(state.rho_calibrated and state.rho_travel_units),
                                 homing_success=state.last_homing_success,
-                                controller_idle=controller_idle,
                                 position_uncertain=state.motion_position_uncertain,
                                 stop_requested=state.stop_requested,
                                 commanded_radius=state.current_rho)
@@ -313,7 +318,15 @@ async def lifespan(app: FastAPI):
                                 state.position_reference_verified = False
                                 state.is_homed = False
                                 state.startup_home_state = 'calibrated_stop_reference_unconfirmed'
-                                logger.error('Startup mechanical-stop HOME did not meet reference checks; Play blocked, no retry.')
+                                logger.error('Startup mechanical-stop HOME not accepted: '
+                                             'armed=%s connected=%s homing=%s '
+                                             'last_homing_success=%s stopped=%s uncertain=%s radius=%s. '
+                                             'No repeat motor HOME.',
+                                             bool(state.startup_calibrated_stop_home_enabled and state.home_on_connect),
+                                             bool(state.conn and state.conn.is_connected()),
+                                             state.homing, state.last_homing_success,
+                                             state.stop_requested, state.motion_position_uncertain,
+                                             state.current_rho)
                                 return
                             state.position_reference_verified = True
                             state.is_homed = True
@@ -1933,19 +1946,41 @@ async def list_ports():
 
 @app.post("/connect")
 async def connect(request: ConnectRequest):
+    """Explicit connection is idempotent for an already attached controller.
+
+    In earlier releases, clicking Connect again opened the same serial port and
+    called device_init(), which cleared a VALID startup HOME session reference.
+    It could also race the startup HOME. Never throw away that reference just
+    because a browser reconnects or the operator visits Calibration.
+    """
+    if state.is_homing:
+        raise HTTPException(status_code=409, detail="Startup HOME is in progress. Wait for Ready; do not reconnect.")
+
+    existing = state.conn
+    if existing is not None and existing.is_connected():
+        active = getattr(existing, 'port', None) or getattr(existing, 'url', None) or state.port
+        requested = request.port or 'ws://fluidnc.local:81'
+        if active == requested:
+            logger.info('Already connected to %s; preserving startup HOME session (no device_init)', active)
+            return {'success': True, 'reused_existing_session': True,
+                    'home_reference_ready': _home_reference_fields()['home_reference_ready'],
+                    'startup_home_state': getattr(state, 'startup_home_state', 'disabled')}
+        raise HTTPException(status_code=409,
+                            detail='Another controller is already connected. Disconnect explicitly before switching ports; do not reconnect during HOME.')
+
     if not request.port:
         state.conn = connection_manager.WebSocketConnection('ws://fluidnc.local:81')
-        if not connection_manager.device_init():
+        if not connection_manager.device_init(False):
             raise HTTPException(status_code=500, detail="Failed to initialize device - could not get machine parameters")
         logger.info('Successfully connected to websocket ws://fluidnc.local:81')
-        return {"success": True}
+        return {'success': True}
 
     try:
         state.conn = connection_manager.SerialConnection(request.port)
-        if not connection_manager.device_init():
+        if not connection_manager.device_init(False):
             raise HTTPException(status_code=500, detail="Failed to initialize device - could not get machine parameters")
         logger.info(f'Successfully connected to serial port {request.port}')
-        return {"success": True}
+        return {'success': True}
     except HTTPException:
         raise
     except Exception as e:

@@ -1000,5 +1000,44 @@ document.body.addEventListener('change',async e=>{
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(names[p])selectPage(p)});
 function connectWS(){const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/status';let sock;try{sock=new WebSocket(url)}catch{return}sock.onopen=()=>{S.online=true;draw()};sock.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='status_update')receiveLiveStatus(d.data)}catch(err){message('Live status update failed: '+err.message,true)}};sock.onclose=()=>{S.online=false;S.status=null;LIVE.animation=null;draw();setTimeout(connectWS,3000)};sock.onerror=()=>{S.online=false}}
 
-(async()=>{draw();connectWS();await Promise.allSettled([loadPatterns(),api('/api/version').then(d=>S.version=d.current||d.version||'—'),loadLed(),api('/serial_status').then(d=>S.serial=d)]);await loadQuickQueue();await loadQueueAutoClean();void pollLight();void loadLightModes();setInterval(()=>{if(['studio','home','light'].includes(S.page))void pollLight()},5000);if(S.page==='clean')await loadCoords(S.clean,true);if(S.page==='sequence')await loadPlaylists();if(S.page==='motion')await loadPortsAndCal();if(S.page==='system'||S.page==='network')await loadWifi(false);draw()})();
+// CP2X: Startup is backend-owned: connect once, HOME once, then expose controls.
+// A page refresh NEVER sends HOME or opens another serial connection.
+// Do not hide failures: let the owner browse read-only if the controller is absent.
+const ORYN_BOOT={dismissed:false,finished:false,overlay:null,interval:null};
+function orynBootOverlay(){
+ if(ORYN_BOOT.dismissed||ORYN_BOOT.finished)return null;
+ if(ORYN_BOOT.overlay&&document.body.contains(ORYN_BOOT.overlay))return ORYN_BOOT.overlay;
+ const style=document.createElement('style');style.id='oryn-boot-screen-styles';
+ style.textContent=`#oryn-boot-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 44%,#102f3a,#08131f 70%);color:#e8f6f8;font:15px system-ui,sans-serif;padding:18px;box-sizing:border-box}#oryn-boot-screen .oryn-boot-panel{max-width:500px;width:100%;text-align:center;padding:32px 22px;border:1px solid #2f6672;border-radius:19px;background:#0b2333;box-shadow:0 24px 70px #0008}#oryn-boot-screen .oryn-boot-mark{font-size:32px;color:#47d4df;font-weight:800;letter-spacing:.08em}#oryn-boot-screen h2{font-size:22px;margin:22px 0 8px}#oryn-boot-screen p{line-height:1.55;color:#b9d3de}#oryn-boot-screen button{background:#174a59;border:1px solid #3c8491;color:#eff;border-radius:9px;padding:10px 18px;cursor:pointer;margin-top:12px}#oryn-boot-screen .oryn-boot-spinner{margin:16px auto;width:34px;height:34px;border-radius:50%;border:3px solid #2f5260;border-top-color:#44dae6;animation:oryn-boot-spin 1s linear infinite}@keyframes oryn-boot-spin{to{transform:rotate(360deg)}}`;
+ if(!document.getElementById('oryn-boot-screen-styles'))document.head.appendChild(style);
+ const el=document.createElement('div');el.id='oryn-boot-screen';el.setAttribute('role','status');
+ el.setAttribute('aria-live','polite');
+ el.innerHTML='<div class="oryn-boot-panel"><div class="oryn-boot-mark">◉ ORYN STUDIO</div><div class="oryn-boot-spinner" aria-hidden="true"></div><h2 id="oryn-boot-phase">Connecting to controller</h2><p id="oryn-boot-detail">Loading saved configuration and checking machine startup status…</p><button type="button" id="oryn-boot-browse">Browse without controller</button></div>';
+ el.querySelector('#oryn-boot-browse').addEventListener('click',()=>{ORYN_BOOT.dismissed=true;orynBootClose()});
+ document.body.appendChild(el);ORYN_BOOT.overlay=el;return el;
+}
+function orynBootClose(){if(ORYN_BOOT.overlay){ORYN_BOOT.overlay.remove();ORYN_BOOT.overlay=null}if(ORYN_BOOT.interval){clearInterval(ORYN_BOOT.interval);ORYN_BOOT.interval=null}}
+async function orynBootPoll(){
+ if(ORYN_BOOT.dismissed||ORYN_BOOT.finished){orynBootClose();return}
+ const overlay=orynBootOverlay();
+ try{
+  const status=await api('/api/motion/startup-home');
+  if(status.home_reference_ready===true){
+   ORYN_BOOT.finished=true;orynBootClose();await refreshStatus();return;
+  }
+  const phase=String(status.startup_state||'disabled');
+  const busy=phase==='calibrated_stop_homing'||phase==='sensor_homing';
+  const connecting=phase==='disabled'||phase==='connection_retry'||phase==='waiting_for_controller';
+  const heading=busy?'Homing machine…':connecting?'Connecting to controller…':'Machine not ready';
+  const details=busy?'Startup HOME is running. Please keep the table clear; do not press Connect or HOME again.':
+   connecting?'ORYN is attempting the saved controller connection. If the controller is unavailable, you can still browse patterns.':
+   'Startup state: '+phase.replace(/_/g,' ')+'. See Calibration for details; drawing is not authorized.';
+  const h=overlay.querySelector('#oryn-boot-phase'),d=overlay.querySelector('#oryn-boot-detail');
+  if(h)h.textContent=heading;if(d)d.textContent=details;
+  const spinner=overlay.querySelector('.oryn-boot-spinner');if(spinner)spinner.hidden=!busy&&!connecting;
+ }catch(err){const h=overlay.querySelector('#oryn-boot-phase');if(h)h.textContent='Waiting for ORYN service…';}
+}
+function orynBootStart(){orynBootOverlay();void orynBootPoll();ORYN_BOOT.interval=setInterval(()=>{void orynBootPoll()},1000)}
+
+(async()=>{orynBootStart();draw();connectWS();await Promise.allSettled([loadPatterns(),api('/api/version').then(d=>S.version=d.current||d.version||'—'),loadLed(),api('/serial_status').then(d=>S.serial=d)]);await loadQuickQueue();await loadQueueAutoClean();void pollLight();void loadLightModes();setInterval(()=>{if(['studio','home','light'].includes(S.page))void pollLight()},5000);if(S.page==='clean')await loadCoords(S.clean,true);if(S.page==='sequence')await loadPlaylists();if(S.page==='motion')await loadPortsAndCal();if(S.page==='system'||S.page==='network')await loadWifi(false);draw()})();
 })();
