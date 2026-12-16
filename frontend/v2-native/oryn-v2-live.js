@@ -12,7 +12,15 @@ const names={home:['Dashboard','Your sand art studio'],gallery:['Pattern Library
 const QUICK_QUEUE_NAME='ORYN Quick Queue';
 const cleanFiles=['clear_from_out.thr','clear_from_in.thr','clear_sideway.thr','clear_from_out_mini.thr','clear_from_in_mini.thr','clear_sideway_mini.thr','clear_from_out_pro.thr','clear_from_in_pro.thr','clear_sideway_pro.thr','clear_from_out_Ultra.thr','clear_from_in_Ultra.thr'];
 let thumbnailBusy=false;
-const S={page:(location.hash.slice(1).split('?')[0]||'home').toLowerCase(),patterns:[],selected:null,coords:[],clean:'clear_from_out.thr',cleanCoords:[],gallery:[],previews:{},nextMini:{},playlists:[],status:null,serial:{},ports:[],online:false,led:{provider:'none'},ledStatus:null,rot:null,rho:null,version:'—',wifi:{mode:'unknown'},wifiNetworks:[],wifiSaved:[],search:'',view:'artwork',tableView:'live',rotation:0,active:0,msg:'',loading:false,connectionAttempt:0,selectedPort:'',calSpeed:30,calStep:.5,radialStep:.2,calBusy:{theta:false,rho:false},calFeedback:{theta:null,rho:null},calGuide:'reference',sequenceFiles:[],quickQueue:[],autoClean:true,nextPick:'',configInfo:null,forge:{token:null,coords:[],points:0,status:'Ready',stats:{}}};
+const S={page:(location.hash.slice(1).split('?')[0]||'home').toLowerCase(),patterns:[],selected:null,coords:[],clean:'clear_from_out.thr',preExecution:'none',focusView:false,cleanCoords:[],gallery:[],previews:{},nextMini:{},playlists:[],status:null,serial:{},ports:[],online:false,led:{provider:'none'},ledStatus:null,rot:null,rho:null,version:'—',wifi:{mode:'unknown'},wifiNetworks:[],wifiSaved:[],search:'',view:'artwork',tableView:'live',rotation:0,active:0,msg:'',loading:false,connectionAttempt:0,selectedPort:'',calSpeed:30,calStep:.5,radialStep:.2,calBusy:{theta:false,rho:false},calFeedback:{theta:null,rho:null},calGuide:'reference',sequenceFiles:[],quickQueue:[],autoClean:true,nextPick:'',configInfo:null,forge:{token:null,coords:[],points:0,status:'Ready',stats:{}}};
+// Restore only display preferences; never derive machine pose from browser storage.
+try{
+ const prep=localStorage.getItem('oryn-studio-pre-execution');
+ if(['none','adaptive','clear_from_in','clear_from_out'].includes(prep))S.preExecution=prep;
+ const clean=localStorage.getItem('oryn-studio-clean-file');
+ if(cleanFiles.includes(clean))S.clean=clean;
+ S.focusView=localStorage.getItem('oryn-studio-focus-view')==='true';
+}catch{}
 if(!names[S.page])S.page='home';
 const root=document.getElementById('oryn-root');
 root.setAttribute('data-oryn-design','studio-b-reference-match-r2');
@@ -452,9 +460,13 @@ function viewSwitcher(){
  <button type="button" data-action="viewer-live" aria-pressed="${!vector}" class="${!vector?'active':''}">◉ Live Board</button>
  </div>`;
 }
+let lastRenderedTableMode=null;
 function oneTableViewer(){
  const vector=S.tableView==='vector';
- return `<div class="oryn-ref-one-view ${vector?'is-vector':'is-live'}" data-oryn-view="${vector?'vector':'live'}" role="region" aria-label="${vector?'Vector pattern view':'Live virtual sand table view'}">
+ const mode=vector?'vector':'live';
+ const fade=lastRenderedTableMode!==null&&lastRenderedTableMode!==mode;
+ lastRenderedTableMode=mode;
+ return `<div class="oryn-ref-one-view ${vector?'is-vector':'is-live'} ${fade?'oryn-view-changed':''}" data-oryn-view="${vector?'vector':'live'}" role="region" aria-label="${vector?'Vector pattern view':'Live virtual sand table view'}">
  ${vector?`<div class="oryn-ref-vector-stage">${activePattern()?liveCanvas():svgFor(S.coords,S.rotation)}</div>`:sandScene()}
  </div>`;
 }
@@ -525,10 +537,10 @@ function home(){
 function searchBar(){return `<div class="oryn-v2-search"><span>⌕</span><input id="pattern-search" type="search" aria-label="Search patterns" placeholder="Search pattern names" value="${E(S.search)}"/><span>${S.gallery.length}/${S.patterns.length}</span></div>`}
 function gallery(){const list=S.gallery.slice(0,S.active||60);return `<div class="oryn-ref-gallery-head"><div><b>Explore Designs</b><p>Real previews from your ORYN pattern library</p></div>${action('choose-upload','↑ Import THR')}</div><div class="oryn-v2-gallery">${searchBar()}<div class="oryn-ref-library-grid">${list.map(p=>patternTile(p)).join('')||'<p>Loading pattern library…</p>'}</div>${S.gallery.length>list.length?action('more','Load more designs'):''}</div>`;}
 function studio(){const list=S.gallery.slice(0,24);return `<div class="oryn-ref-studio">
- <div class="oryn-ref-studio-top"><div class="oryn-ref-studio-modes">${viewSwitcher()}<button data-action="smart-start">▶ Execute</button></div><div class="oryn-ref-studio-actions"><button data-action="choose-upload">↑ Import THR</button><button data-action="nav" data-page="gallery">▦ Pattern Library</button></div></div>
+ <div class="oryn-ref-studio-top"><div class="oryn-ref-studio-modes">${viewSwitcher()}<button data-action="smart-start">▶ Execute</button><button data-action="toggle-focus" class="oryn-focus-switch" aria-pressed="${S.focusView}">${S.focusView?'▣ Show Controls':'▣ Focus View'}</button></div><div class="oryn-ref-studio-actions"><button data-action="choose-upload">↑ Import THR</button><button data-action="nav" data-page="gallery">▦ Pattern Library</button></div></div>
  <div class="oryn-ref-studio-work">
- <section class="oryn-ref-studio-main oryn-ref-box"><div class="oryn-ref-box-head"><b>${E(S.selected?.name||'Select a pattern')}</b><span>${S.coords.length.toLocaleString()} points</span></div><div class="oryn-ref-studio-stage">${oneTableViewer()}</div><div class="oryn-ref-under-preview"><span>◉ <span data-oryn-table-caption>${E(sharedTableCaption())}</span></span><span>Size · Physical calibration</span><span>Motion not initiated by preview</span></div><div class="oryn-ref-inline-actions">${action('smart-start','▶ Start Drawing','primary')}${patternActions(S.selected?.path)}${action('stop','■ Stop','danger')}</div></section>
- <section class="oryn-ref-studio-sidebar"><div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Drawing Control</b></div>${details([['Design',S.selected?.name||'—'],['Points',String(S.coords.length)],['Controller',connected()?'Connected':'Offline']])}<label class="oryn-studio-smalllabel">Preview rotation</label><input type="range" id="rotate-preview" min="0" max="270" step="90" value="${S.rotation}"/><p class="oryn-studio-tiny">Preview rotation only; motor commands unchanged.</p><label class="oryn-studio-smalllabel">Surface preparation</label><select id="pre-execution" class="oryn-v2-input"><option value="none">None</option><option value="adaptive">Adaptive cleaning</option><option value="clear_from_in">From center</option><option value="clear_from_out">From outer edge</option></select></div>
+ <section class="oryn-ref-studio-main oryn-ref-box"><div class="oryn-ref-box-head"><b>${E(S.selected?.name||'Select a pattern')}</b><span>${S.coords.length.toLocaleString()} points</span></div><div class="oryn-ref-studio-stage">${oneTableViewer()}</div><div class="oryn-ref-under-preview"><span>◉ <span data-oryn-table-caption>${E(sharedTableCaption())}</span></span><span>Size · Physical calibration</span><span>Motion not initiated by preview</span></div><div class="oryn-ref-inline-actions">${action('smart-start','▶ Start Drawing','primary')}<button type="button" class="oryn-v2-action" data-action="orderly-stop" title="End at the last acknowledged waypoint, finish buffered motion, and verify controller Idle before changing design" ${activePattern()?'':'disabled'}>◻ Stop &amp; Change</button>${patternActions(S.selected?.path)}</div></section>
+ <section class="oryn-ref-studio-sidebar"><div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Drawing Control</b></div>${details([['Design',S.selected?.name||'—'],['Points',String(S.coords.length)],['Controller',connected()?'Connected':'Offline']])}<label class="oryn-studio-smalllabel">Preview rotation</label><input type="range" id="rotate-preview" min="0" max="270" step="90" value="${S.rotation}"/><p class="oryn-studio-tiny">Preview rotation only; motor commands unchanged.</p><label class="oryn-studio-smalllabel">Surface preparation</label><select id="pre-execution" class="oryn-v2-input"><option value="none" ${S.preExecution==='none'?'selected':''}>None</option><option value="adaptive" ${S.preExecution==='adaptive'?'selected':''}>Adaptive cleaning</option><option value="clear_from_in" ${S.preExecution==='clear_from_in'?'selected':''}>From center</option><option value="clear_from_out" ${S.preExecution==='clear_from_out'?'selected':''}>From outer edge</option></select><small class="oryn-prep-note">Your choice stays selected when Studio refreshes. For queued designs, use the separate Auto-clean control.</small></div>
  ${studioLightBridge()}
  <div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Machine Status</b></div>${safety()}<button data-action="nav" data-page="motion" class="oryn-ref-sidebar-button">Open calibration →</button></div>
  <div class="oryn-ref-box"><div class="oryn-ref-box-head"><b>Up Next</b><button data-action="nav" data-page="sequence">Full Queue →</button></div><div class="oryn-ref-mini-queue">${(activePattern()?(S.status?.playlist?.files||[]).slice((S.status?.playlist?.current_index||0)+1):S.quickQueue).slice(0,3).map(file=>`<div>${patternImage(file,true)}<span>${E(leaf(file).replace(/\.thr$/i,''))}</span></div>`).join('')||'<span class="oryn-studio-muted">No queued designs</span>'}</div></div>
@@ -651,7 +663,7 @@ function startupHomePanel(){
 function mainContent(){return S.page==='studio'?studio()+forge():S.page==='network'?wifiPanel():S.page==='system'?system()+startupHomePanel():({home,gallery,studio,sequence,clean,motion,light}[S.page]||home)()}
 function draw(){
  const header=names[S.page],state=S.status?.is_running?'Drawing':S.status?.is_homing?'Homing':S.status?.is_paused?'Paused':'Idle';
- root.innerHTML=`<div class="oryn-v2-shell oryn-studio-theme oryn-ref-release">
+ root.innerHTML=`<div class="oryn-v2-shell oryn-studio-theme oryn-ref-release ${S.focusView&&S.page==='studio'?'oryn-focus-mode':''}">
  <aside class="oryn-v2-rail" id="v2-rail" aria-label="ORYN navigation">
   <button class="oryn-v2-mark" data-action="nav" data-page="home" title="ORYN home"><img src="/static/oryn-studio-logo.png" onerror="this.onerror=null;this.src='${ORYN_LOCKED_LOGO}'" alt="ORYN logo"/></button>
   <div class="oryn-v2-rail-links">${nav.map(([key,ico,name])=>`<button class="oryn-v2-navbtn ${S.page===key?'active':''}" data-action="nav" data-page="${key}" aria-label="${name}" aria-current="${S.page===key?'page':'false'}"><span class="oryn-studio-navicon">${ico}</span><span>${name}</span></button>`).join('')}</div>
@@ -659,7 +671,7 @@ function draw(){
  </aside>
  <div class="oryn-v2-viewport">
  <header class="oryn-v2-topbar"><div class="oryn-v2-top-left"><button class="oryn-v2-mobile-menu" data-action="menu" aria-label="Menu">☰</button><img class="oryn-studio-toplogo" src="/static/oryn-studio-logo.png" onerror="this.onerror=null;this.src='${ORYN_LOCKED_LOGO}'" alt=""/><b>ORYN <span>STUDIO</span></b><span class="oryn-studio-topdesc">SAND ART CONTROLLER</span></div><div class="oryn-v2-top-right">${pills()}<button class="oryn-studio-topicon" data-action="nav" data-page="system" title="Settings">⚙</button></div></header>
- <main class="oryn-v2-screen"><div class="oryn-v2-heading" ${S.page==='home'?'hidden':''}><div><span class="oryn-v2-label">ORYN STUDIO</span><h1>${header[0]}</h1><p>${header[1]}</p></div>${S.page==='motion'||S.page==='system'?action('refresh-status','Refresh'):S.page==='studio'?action('choose-upload','Import .thr'):''}</div><div class="oryn-v2-msg" id="oryn-msg" role="status">${E(S.msg)}</div>${mainContent()}<input id="import-thr" type="file" accept=".thr,text/plain" hidden/>
+ <main class="oryn-v2-screen"><div class="oryn-v2-heading" ${S.page==='home'?'hidden':''}><div><span class="oryn-v2-label">ORYN STUDIO</span><h1>${header[0]}</h1><p>${header[1]}</p></div>${S.page==='motion'||S.page==='system'?action('refresh-status','Refresh'):''}</div><div class="oryn-v2-msg" id="oryn-msg" role="status">${E(S.msg)}</div>${mainContent()}<input id="import-thr" type="file" accept=".thr,text/plain" hidden/>
  <footer class="oryn-v2-execution"><div><span class="oryn-studio-led-indicator"></span><b>${E(state)}</b><span class="oryn-v2-execution-detail">${E(leaf(S.status?.current_file)||'No active pattern')}</span></div><div><span id="oryn-live-footer-progress">${S.status?.progress?.percentage!=null?Number(S.status.progress.percentage).toFixed(1)+'% reported':'No measured ball position'}</span><button class="oryn-v2-stop" data-action="stop">■ STOP</button></div></footer>
  </main></div></div>`;
  const ps=document.querySelector('#pattern-search,#studio-search');if(ps)ps.oninput=e=>{const pos=e.target.selectionStart;S.search=e.target.value;updateGallery();if(S.page==='gallery'||S.page==='studio'){draw();const renewed=document.querySelector('#pattern-search,#studio-search');if(renewed){renewed.focus();try{renewed.setSelectionRange(pos,pos)}catch{}}}};
@@ -784,7 +796,7 @@ async function safePrepareAndRun(kind){
   await command('/run_playlist',{playlist_name:S.playlist,run_mode:'single',pause_time:0,clear_pattern:'none',shuffle:false},'Playlist');
  }else{
   if(!S.selected){message('Choose a design first.',true);return;}
-  const prep=document.getElementById('pre-execution')?.value||'none';
+  const prep=S.preExecution;
   await command('/run_theta_rho',{file_name:S.selected.path,pre_execution:prep},'Drawing');
  }
 }
@@ -973,7 +985,18 @@ if(a==='studio-light-on')return controlLight({action:'power',on:true});
 if(a==='studio-light-off')return controlLight({action:'power',on:false});
 if(a==='studio-light-refresh')return pollLight();
 if(a==='studio-light-apply')return controlLight({action:'solid',color:validLightColor(ORYN_LIGHT.draftColor||ORYN_LIGHT.color),brightness:Number(ORYN_LIGHT.draftBrightness??ORYN_LIGHT.brightness??70)});
-if(a==='open-studio')return selectPage('studio');if(a==='open-motion')return selectPage('motion');if(a==='choose-pattern'){S.selected=S.patterns.find(p=>p.path===t.dataset.path)||S.selected;S.rotation=0;if(!activePattern())S.view='artwork';selectPage('studio');return loadCoords(S.selected.path)}if(a==='select-clean'){S.clean=t.dataset.clean;draw();return loadCoords(S.clean,true)}if(['viewer-vector','viewer-live','view-art','view-live'].includes(a)){S.tableView=(a==='viewer-vector'||a==='view-art')?'vector':'live';return draw()}if(a==='more'){S.active=(S.active||60)+60;draw();return loadThumbnails()}if(a==='run-pattern')return safePrepareAndRun('pattern');if(a==='run-clean')return safePrepareAndRun('clean');if(a==='run-playlist')return safePrepareAndRun('playlist');if(a==='stop'){if(!connected()){message('No controller connected; stop motor power directly if movement is unsafe.',true);return}const r=await command('/stop_execution',{},'Stop');if(!r&&confirm('Normal stop failed. Request force stop?'))await command('/force_stop',{},'Force stop');return}if(a==='home-machine'){if(!connected()){message('Connect controller first.',true);return}if(!confirm('Run ORYN HOME routine? This physically moves motors. A manually centered ball is NOT the controller home reference. Verify clearances and be ready to cut power.'))return;const result=await command('/send_home',{},'Home');if(result)await refreshStatus();return}if(a==='refresh-ports')return loadPortsAndCal();if(a==='connect-serial'){if(connected()){message('Controller is already connected. No second connection is needed.');return}const port=document.getElementById('serial-select')?.value;if(!port){message('Choose the Raspberry Pi USB serial port.',true);return}await command('/connect',{port},'Serial connection');await refreshStatus();return}if(a==='disconnect-serial'){await command('/disconnect',{},'Serial disconnect');await refreshStatus();return}if(a==='refresh-status')return refreshStatus();if(a==='choose-playlist'){S.playlist=t.dataset.playlist;try{const seq=await api('/get_playlist?name='+encodeURIComponent(S.playlist));S.sequenceFiles=Array.isArray(seq.files)?seq.files:[]}catch(e){message('Could not open playlist: '+e.message,true)}return draw()}if(a==='reload-playlists')return loadPlaylists();if(a==='lx-refresh'){await loadLightModes();await pollLight();return}
+if(a==='toggle-focus'){S.focusView=!S.focusView;try{localStorage.setItem('oryn-studio-focus-view',String(S.focusView))}catch{}draw();return}
+ if(a==='open-studio')return selectPage('studio');if(a==='open-motion')return selectPage('motion');if(a==='choose-pattern'){S.selected=S.patterns.find(p=>p.path===t.dataset.path)||S.selected;S.rotation=0;if(!activePattern())S.view='artwork';selectPage('studio');return loadCoords(S.selected.path)}if(a==='select-clean'){
+  if(!cleanFiles.includes(t.dataset.clean))return;
+  S.clean=t.dataset.clean;
+  try{localStorage.setItem('oryn-studio-clean-file',S.clean)}catch{}
+  draw();return loadCoords(S.clean,true)
+ }if(['viewer-vector','viewer-live','view-art','view-live'].includes(a)){S.tableView=(a==='viewer-vector'||a==='view-art')?'vector':'live';return draw()}if(a==='more'){S.active=(S.active||60)+60;draw();return loadThumbnails()}if(a==='orderly-stop'){
+  if(!activePattern()){message('No active drawing. Choose another pattern.');return}
+  try{const d=await api('/api/v2/motion/stop-at-confirmed-waypoint');if(d?.accepted)message('Finishing buffered moves, then verifying position. New drawing available only after confirmed Idle. Emergency STOP remains available.')}catch(e){message('Controlled change unavailable: '+e.message,true)}
+  return;
+ }
+ if(a==='run-pattern')return safePrepareAndRun('pattern');if(a==='run-clean')return safePrepareAndRun('clean');if(a==='run-playlist')return safePrepareAndRun('playlist');if(a==='stop'){if(!connected()){message('No controller connected; stop motor power directly if movement is unsafe.',true);return}const r=await command('/stop_execution',{},'Stop');if(!r&&confirm('Normal stop failed. Request force stop?'))await command('/force_stop',{},'Force stop');return}if(a==='home-machine'){if(!connected()){message('Connect controller first.',true);return}if(!confirm('Run ORYN HOME routine? This physically moves motors. A manually centered ball is NOT the controller home reference. Verify clearances and be ready to cut power.'))return;const result=await command('/send_home',{},'Home');if(result)await refreshStatus();return}if(a==='refresh-ports')return loadPortsAndCal();if(a==='connect-serial'){if(connected()){message('Controller is already connected. No second connection is needed.');return}const port=document.getElementById('serial-select')?.value;if(!port){message('Choose the Raspberry Pi USB serial port.',true);return}await command('/connect',{port},'Serial connection');await refreshStatus();return}if(a==='disconnect-serial'){await command('/disconnect',{},'Serial disconnect');await refreshStatus();return}if(a==='refresh-status')return refreshStatus();if(a==='choose-playlist'){S.playlist=t.dataset.playlist;try{const seq=await api('/get_playlist?name='+encodeURIComponent(S.playlist));S.sequenceFiles=Array.isArray(seq.files)?seq.files:[]}catch(e){message('Could not open playlist: '+e.message,true)}return draw()}if(a==='reload-playlists')return loadPlaylists();if(a==='lx-refresh'){await loadLightModes();await pollLight();return}
 if(a==='lx-tab'){LIGHT_STUDIO.tab=t.dataset.tab||'all';draw();return}
 if(a==='lx-mode'){LIGHT_STUDIO.selected=t.dataset.mode||'';draw();return}
 if(a==='lx-fav'){
@@ -1005,6 +1028,12 @@ catch(e){message('Action error: '+e.message,true)}}
 document.body.addEventListener('click',dispatchAction);
 document.body.addEventListener('change',async e=>{
  if(e.target.id==='next-pattern'){S.nextPick=e.target.value;draw();if(S.nextPick)void ensureNextPreview(S.nextPick);return}
+ if(e.target.id==='pre-execution'){
+  if(!['none','adaptive','clear_from_in','clear_from_out'].includes(e.target.value))return;
+  S.preExecution=e.target.value;
+  try{localStorage.setItem('oryn-studio-pre-execution',S.preExecution)}catch{}
+  return;
+ }
  if(e.target.id==='serial-select'){S.selectedPort=e.target.value;return}
  if(e.target.id==='theta-step'){S.calStep=Number(e.target.value);return}
  if(e.target.id==='rho-step'){S.radialStep=Number(e.target.value);return}

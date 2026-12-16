@@ -488,3 +488,65 @@ body{margin:0;background:#08131d}
 .oryn-ref-clean-transition button{white-space:nowrap;padding:8px 12px;border:1px solid #34b4b6;background:#134f58;border-radius:9px;color:#e9fbfb;cursor:pointer;font-size:12px;font-weight:700}
 .oryn-ref-clean-transition button[aria-pressed="false"]{border-color:#556a78;background:#263340;color:#cad2dd}
 @media(max-width:600px){.oryn-ref-clean-transition{flex-wrap:wrap}.oryn-ref-clean-transition button{width:100%}}
+
+
+/* CP30 — Studio presentation: quiet graphite / cyan / warm gold.
+   The live trace is controller-reported; purely visual transitions never send motor commands. */
+.oryn-ref-release.oryn-studio-theme{
+ --v2-bg:#081720;--v2-panel:#0d2230;--v2-line:#294555;
+ --v2-text:#e5eff3;--v2-muted:#9bb1be;--v2-sand:#c8a474;
+ background:#081720;
+}
+.oryn-ref-release .oryn-v2-rail{background:#071823;border-color:#284351}
+.oryn-ref-release .oryn-v2-topbar{background:#0a1b27;border-bottom-color:#294453}
+.oryn-ref-release .oryn-v2-panel,.oryn-ref-release .oryn-ref-box{
+ background:#0e2532;border:1px solid #2a4655;border-radius:10px;
+ box-shadow:0 1px 0 #ffffff04;
+}
+.oryn-ref-release .oryn-v2-screen{max-width:1950px}
+.oryn-ref-release .oryn-ref-studio-stage{
+ background:radial-gradient(ellipse at 50% 44%,#143241 0%,#0b2331 50%,#071925 100%);
+ border:1px solid #2a4554;border-radius:10px;box-shadow:inset 0 2px 16px #00121a30;
+}
+.oryn-ref-release .oryn-ref-studio-top button{border-color:#345567;background:#142b39;color:#d6e9ee;font-size:12px;transition:background .18s,border-color .18s,transform .18s}
+.oryn-ref-release .oryn-ref-studio-top button:hover{border-color:#58aeb8;background:#1a3c4b}
+.oryn-ref-release .oryn-ref-view-switch button.active,
+.oryn-ref-release .oryn-ref-studio-top .oryn-ref-view-switch button.active{
+ border-color:#55bac1;background:#136872;color:#f1ffff;box-shadow:none;
+}
+.oryn-ref-release .oryn-v2-action.primary,.oryn-ref-release .oryn-ref-primary{
+ background:#14878b;border-color:#36aeb0;color:#f2ffff;box-shadow:none;
+}
+.oryn-ref-release .oryn-v2-action.primary:hover,.oryn-ref-release .oryn-ref-primary:hover{background:#16999a}
+.oryn-ref-release .oryn-ref-sand{filter:drop-shadow(0 10px 25px #0009);transition:filter .25s ease}
+.oryn-ref-release .oryn-ref-one-view.is-live{background:radial-gradient(circle,#153342 0%,transparent 72%)}
+.oryn-ref-release .oryn-ref-one-view.is-vector{background:radial-gradient(circle,#15313f 0%,#0a202d 75%);border-color:#2e4a59}
+.oryn-ref-release .oryn-ref-sand::after{transition:opacity .6s ease,box-shadow .6s ease}
+.oryn-ref-release .oryn-table-live-trace{filter:drop-shadow(0 .5px .4px #301d1050)}
+.oryn-ref-release .oryn-ref-under-preview{opacity:.85}
+.oryn-ref-release .oryn-ref-inline-actions{gap:7px;flex-wrap:wrap}
+.oryn-ref-release .oryn-ref-inline-actions>[data-action="orderly-stop"]{background:#1a3d48;border:1px solid #4d7982;color:#d3edf0}
+.oryn-ref-release .oryn-ref-inline-actions>[data-action="stop"]{background:#392832;border-color:#84505c;color:#efcad1}
+.oryn-ref-release .oryn-ref-studio-main{overflow:hidden}
+.oryn-ref-release .oryn-ref-studio-sidebar{gap:10px}
+.oryn-prep-note{display:block;margin-top:8px;font-size:10px;line-height:1.5;color:#a3bdc8}
+.oryn-ref-release .oryn-ref-studio-stage{height:min(70vh,740px);min-height:320px}
+/* Focus view: one cinematic canvas, same Vector/Live switch and STOP access. */
+.oryn-focus-mode .oryn-ref-studio-work{grid-template-columns:minmax(0,1fr)}
+.oryn-focus-mode .oryn-ref-studio-sidebar,.oryn-focus-mode .oryn-ref-studio-patterns{display:none}
+.oryn-focus-mode .oryn-ref-studio-stage{height:min(77vh,870px)}
+.oryn-focus-mode .oryn-ref-studio-main{max-width:100%}
+.oryn-focus-mode .oryn-ref-one-view>.oryn-ref-sand{max-height:100%}
+.oryn-focus-mode .oryn-ref-studio-top .oryn-focus-switch{border-color:#55bab8;color:#bff4f2}
+@media(max-width:780px){.oryn-ref-release .oryn-ref-studio-stage{height:min(76vw,65vh);min-height:240px}.oryn-ref-release .oryn-ref-inline-actions .oryn-v2-action{min-width:100px}}
+@media(prefers-reduced-motion:reduce){.oryn-ref-release .oryn-ref-sand,.oryn-ref-release .oryn-ref-sand::after,.oryn-ref-release .oryn-ref-studio-top button{transition:none!important}}
+
+/* Only animate explicit Vector / Live Board mode switches, never websocket progress redraws. */
+@keyframes oryn-stage-change{from{opacity:.5;transform:scale(.992)}to{opacity:1;transform:scale(1)}}
+.oryn-ref-release .oryn-ref-one-view.oryn-view-changed{animation:oryn-stage-change .24s cubic-bezier(.2,.7,.3,1) both}
+@media(prefers-reduced-motion:reduce){.oryn-ref-release .oryn-ref-one-view.oryn-view-changed{animation:none}}
+
+/* Fit the primary motor controls above a typical desktop footer without cropping the board. */
+.oryn-ref-release .oryn-ref-studio-stage{height:min(55vh,585px);min-height:320px}
+.oryn-focus-mode .oryn-ref-studio-stage{height:min(65vh,700px)}
+.oryn-ref-release .oryn-ref-inline-actions>[data-action="orderly-stop"]{font-weight:650}

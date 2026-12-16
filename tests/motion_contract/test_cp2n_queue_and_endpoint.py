@@ -127,7 +127,7 @@ def test_executor_previews_only_after_first_point_idle_and_blocks_next_after_fai
     p = (ROOT / 'modules/core/pattern_manager.py').read_text()
     assert "entry_confirmed = await _await_confirmed_endpoint(expected_entry, context='pattern entry')" in p
     assert 'async def _await_confirmed_endpoint' in p
-    assert "expected_finish, context='pattern finish'" in p
+    assert "expected_finish, context='orderly stop endpoint' if orderly_ended else 'pattern finish'" in p
     assert 'completed = await run_theta_rho_file(' in p
     assert 'if not completed:' in p
     assert "logger.error('ORYN halted sequence after an unverified pattern" in p

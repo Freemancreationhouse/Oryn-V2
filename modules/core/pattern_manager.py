@@ -1432,6 +1432,10 @@ async def _execute_pattern_internal(file_path):
         state.stop_requested = True
         return False
 
+    # A new execution starts with no leftover graceful-stop intent.
+    state.orderly_stop_requested = False
+    state.orderly_stop_verified = False
+
     # Run file parsing in thread to avoid blocking the event loop
     coordinates = await asyncio.to_thread(parse_theta_rho_file, file_path)
     total_coordinates = len(coordinates)
@@ -1541,6 +1545,13 @@ async def _execute_pattern_internal(file_path):
             if state.stop_requested:
                 logger.info("Execution stopped by user")
                 await start_idle_led_timeout()
+                break
+
+            # Unlike STOP, a requested design change does not abort an in-flight
+            # G-code or clear GRBL's planner. The already accepted commands may
+            # finish. We then verify two fresh Idle positions before allowing Play.
+            if state.orderly_stop_requested:
+                logger.info('ORYN orderly design change: ending at last acknowledged waypoint')
                 break
 
             if state.skip_requested:
@@ -1721,21 +1732,28 @@ async def _execute_pattern_internal(file_path):
 
     # A waypoint ACK is not physical completion; the final controller Idle and
     # matching endpoint below determine whether this was truly completed.
-    was_completed = not state.stop_requested and not state.skip_requested
+    orderly_ended = bool(state.orderly_stop_requested and not state.stop_requested
+                         and not state.skip_requested)
+    was_completed = not state.stop_requested and not state.skip_requested and not orderly_ended
 
     if not state.conn:
         logger.error("Device is not connected. Stopping pattern execution.")
         return False
 
     expected_finish = (state.machine_x, state.machine_y)
-    endpoint_confirmed = (was_completed and await _await_confirmed_endpoint(
-        expected_finish, context='pattern finish'))
+    endpoint_confirmed = ((was_completed or orderly_ended) and await _await_confirmed_endpoint(
+        expected_finish, context='orderly stop endpoint' if orderly_ended else 'pattern finish'))
     if not endpoint_confirmed:
         state.motion_position_uncertain = True
         state.position_reference_verified = False
         logger.error('ORYN completed/stopped without reliable position continuity. HOME required.')
         was_completed = False
     else:
+        if orderly_ended:
+            state.orderly_stop_verified = True
+            state.orderly_stop_requested = False
+            state.stop_requested = True  # Prevent playlist advancing to another pattern.
+            logger.info('ORYN orderly stop: controller Idle endpoint confirmed; HOME reference retained')
         state.save()  # Last commanded theta/rho persists for diagnostics, never as physical HOME proof.
     pattern_name = os.path.basename(file_path)
     effective_speed = state.clear_pattern_speed if (is_clear_file and state.clear_pattern_speed is not None) else state.speed
@@ -1822,8 +1840,15 @@ async def run_theta_rho_file(file_path, is_playlist=False, clear_pattern=None, c
         pattern_completed = await _execute_pattern_internal(file_path)
         if not pattern_completed:
             state.stop_requested = True
-            state.motion_position_uncertain = True
-            state.position_reference_verified = False
+            # A user-requested controlled design change differs from emergency
+            # STOP: safe ONLY after controller-confirmed Idle at the commanded
+            # endpoint. Every uncertain / interrupted move keeps the old lock.
+            if (state.orderly_stop_verified and state.position_reference_verified
+                    and not state.motion_position_uncertain):
+                logger.info('ORYN design change: position reference retained after verified orderly stop')
+            else:
+                state.motion_position_uncertain = True
+                state.position_reference_verified = False
 
         # Only clear state if not part of a playlist
         if not is_playlist:

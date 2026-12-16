@@ -95,6 +95,11 @@ class AppState:
         self.firmware_version = None  # e.g., "v3.7.2"
         self.position_reference_verified = False  # Operational controller-session reference, NEVER from saved MPos
         self.home_reference_kind = 'none'  # runtime only: physical_sensors / operator_confirmed / calibrated_stop_assumed
+        # Graceful design change: stop dispatching AFTER an accepted waypoint,
+        # drain buffered controller movement, then confirm a fresh stable Idle endpoint.
+        # Never persist these flags or treat them as absolute physical encoders.
+        self.orderly_stop_requested = False
+        self.orderly_stop_verified = False
         self.controller_reported_mpos = None  # Read-only controller diagnostics
 
         # Angular homing compass reference point

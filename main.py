@@ -2711,12 +2711,39 @@ async def remove_next_pattern(request: RemoveNextUpRequest):
             'pending': [os.path.basename(f) for f in files[current+1:]]}
 
 
+@app.post('/api/v2/motion/stop-at-confirmed-waypoint', tags=['execution'])
+async def stop_at_confirmed_waypoint():
+    """Controlled pattern change, NOT a realtime/emergency stop.
+
+    Stops dispatching more THR points at the next waypoint boundary. Existing
+    planner-buffered movements MUST finish. Playback confirms two independent
+    stable Idle/controller-position samples before retaining the session HOME
+    reference. Failure revokes the reference and forbids new motion.
+    """
+    if not (state.conn and state.conn.is_connected()):
+        raise HTTPException(status_code=409, detail='Controller disconnected')
+    if not (state.current_playing_file and pattern_manager.get_pattern_lock().locked()):
+        raise HTTPException(status_code=409, detail='No active pattern to change')
+    if (state.stop_requested or state.pause_requested or state.is_homing
+            or state.motion_position_uncertain or not state.position_reference_verified):
+        raise HTTPException(status_code=409, detail='Unverified or paused motion; use STOP and establish HOME safely')
+    if state.orderly_stop_requested:
+        return {'accepted': True, 'state': 'finishing_buffered_moves', 'repeated': True}
+    state.orderly_stop_verified = False
+    state.orderly_stop_requested = True
+    logger.info('ORYN controlled design change requested; no GRBL hold, reset or HOME issued')
+    return {'accepted': True, 'state': 'finishing_buffered_moves',
+            'note': 'Current buffered motor moves will complete; Idle and endpoint must verify before new drawing'}
+
+
 @app.post("/stop_execution")
 async def stop_execution():
     if not (state.conn.is_connected() if state.conn else False):
         logger.warning("Attempted to stop without a connection")
         raise HTTPException(status_code=400, detail="Connection not established")
     had_motion = bool(state.current_playing_file or pattern_manager.get_pattern_lock().locked())
+    state.orderly_stop_requested = False
+    state.orderly_stop_verified = False
     success = await pattern_manager.stop_actions()
     if had_motion:
         state.motion_position_uncertain = True
@@ -2731,6 +2758,8 @@ async def force_stop():
     logger.info("Force stop requested - clearing all pattern state")
 
     # An emergency stop always requires a new HOME reference.
+    state.orderly_stop_requested = False
+    state.orderly_stop_verified = False
     state.position_reference_verified = False
     state.motion_position_uncertain = True
     # Set stop flag first

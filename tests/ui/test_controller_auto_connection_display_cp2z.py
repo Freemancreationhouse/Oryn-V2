@@ -27,4 +27,4 @@ def test_motion_calibration_uses_new_connection_panel():
     assert 'function motion(){return `<div class="oryn-v2-motion-top">${controllerConnectionPanel()}</div>' in SRC
     assert (ROOT/'static/dist/oryn-v2-live.js').read_text()==SRC
     for path in ['frontend/v2-native/index.html','static/dist/index.html']:
-        assert 'ORYN-STUDIO-AUTO-CONNECTION-DISPLAY-20261216' in (ROOT/path).read_text()
+        assert 'ORYN-STUDIO-CP30-CONTROLLED-CHANGE-20261217' in (ROOT/path).read_text()

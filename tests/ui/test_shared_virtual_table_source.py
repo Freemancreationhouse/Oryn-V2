@@ -41,4 +41,4 @@ def test_live_progress_is_not_future_position_projection():
 def test_index_cache_busting_is_updated_and_mirrored():
     html = (ROOT / 'frontend' / 'v2-native' / 'index.html').read_bytes()
     assert html == (ROOT / 'static' / 'dist' / 'index.html').read_bytes()
-    assert b'ORYN-STUDIO-AUTO-CONNECTION-DISPLAY-20261216' in html
+    assert b'ORYN-STUDIO-CP30-CONTROLLED-CHANGE-20261217' in html

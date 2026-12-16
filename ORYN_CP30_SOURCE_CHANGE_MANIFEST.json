@@ -1,0 +1,44 @@
+{
+  "baseline": "ORYN_STUDIO_CP2Z_AUTO_CONNECTION_DISPLAY_COMPLETE_20261216.zip",
+  "release": "CP30",
+  "date": "2026-12-17",
+  "original_file_count": 839,
+  "modified_existing_files": [
+    "oryn/frontend/v2-native/index.html",
+    "oryn/frontend/v2-native/oryn-v2-live.js",
+    "oryn/frontend/v2-native/oryn-v2.css",
+    "oryn/main.py",
+    "oryn/modules/core/pattern_manager.py",
+    "oryn/modules/core/state.py",
+    "oryn/static/dist/index.html",
+    "oryn/static/dist/oryn-v2-live.js",
+    "oryn/static/dist/oryn-v2.css",
+    "oryn/tests/motion_contract/test_cp2n_queue_and_endpoint.py",
+    "oryn/tests/ui/test_controller_auto_connection_display_cp2z.py",
+    "oryn/tests/ui/test_live_geometry_faithful.py",
+    "oryn/tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "added_files": [
+    "oryn/tests/ui/test_cp30_controlled_stop_persisted_prep.py",
+    "oryn/ORYN_CP30_CONTROLLED_CHANGE_MINIMAL_UI_RELEASE_20261217.md",
+    "oryn/ORYN_CP30_SOURCE_CHANGE_MANIFEST.json"
+  ],
+  "preserved_critical_files": {
+    "oryn/modules/connection/connection_manager.py": "828f855330d838941dbf0248537d79c5858e8cd775b46ae4ac9f017d76402257",
+    "oryn/modules/core/kinematics_contract.py": "ec260680e2d0e1bfefda604be73a6386a857a67248cd616d2b744b643210b181",
+    "oryn/static/oryn-sand-table.png": "369a76b1788e60a83b50bd991007061676ede6350f596efed7a7b005df6aabab",
+    "oryn/static/oryn-studio-logo.png": "afee9157f449e5b9bcd42fada34f7e700607ff44dafbf06ebdf10f0d1f1b84e8"
+  },
+  "functional_notes": [
+    "Orderly stop only after stable controller Idle and matching coordinate endpoint",
+    "Emergency STOP continues to invalidate HOME reference",
+    "Cleaning UI preference survives rerender/browser session",
+    "Minimal UI and Focus View"
+  ],
+  "validation": {
+    "focused_pytest": "255 passed",
+    "frontend_syntax": "passed",
+    "mocked_browser": "passed",
+    "native_Raspberry_Pi": "not tested"
+  }
+}
