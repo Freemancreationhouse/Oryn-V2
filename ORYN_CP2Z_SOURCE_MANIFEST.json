@@ -1,0 +1,37 @@
+{
+  "checkpoint": "CP2Z",
+  "date": "2026-12-16",
+  "baseline": "ORYN_STUDIO_CP2Y_HOME_CONTRACT_FIX_COMPLETE_20261215.zip",
+  "purpose": "Show already-connected Pi controller as Connected, without misleading manual Connect or another HOME",
+  "changed_existing_paths": [
+    "frontend/v2-native/index.html",
+    "frontend/v2-native/oryn-v2-live.js",
+    "static/dist/index.html",
+    "static/dist/oryn-v2-live.js",
+    "tests/ui/test_live_geometry_faithful.py",
+    "tests/ui/test_shared_virtual_table_source.py"
+  ],
+  "added_paths": [
+    "ORYN_CP2Z_AUTO_CONNECTED_STUDIO_DISPLAY_RELEASE_20261216.md",
+    "tests/ui/test_controller_auto_connection_display_cp2z.py"
+  ],
+  "all_prior_files_retained": 836,
+  "unchanged_prior_files": 830,
+  "tests": {
+    "motion_ui_pytest": "243/243 passed",
+    "browser_mock": "connected/disconnected displays PASS; no browser connect or motor HOME POST",
+    "js_syntax": "PASS"
+  },
+  "physical_hardware_acceptance": "Pending",
+  "no_motor_control_changes": true,
+  "sha256": {
+    "frontend/v2-native/index.html": "e10814e38c15e79eeaecf39621f8429981d123f138976abb2c6bd296d27e690e",
+    "frontend/v2-native/oryn-v2-live.js": "5850d2313c7b3811d83c325bb19f24dfdb2a07f9d56e9212769945b4f62cfa5d",
+    "static/dist/index.html": "e10814e38c15e79eeaecf39621f8429981d123f138976abb2c6bd296d27e690e",
+    "static/dist/oryn-v2-live.js": "5850d2313c7b3811d83c325bb19f24dfdb2a07f9d56e9212769945b4f62cfa5d",
+    "tests/ui/test_live_geometry_faithful.py": "bc8ee07a88d88783d3e3404f6fad89d76bba6181f09df40e6b669c3339dfe06c",
+    "tests/ui/test_shared_virtual_table_source.py": "e8a93a72ff360ab5c7c29a73de32d1430542251b356b10cfac327199cab442c4",
+    "ORYN_CP2Z_AUTO_CONNECTED_STUDIO_DISPLAY_RELEASE_20261216.md": "b797f0d446b7cad5f043d4d93c80910135323238041a00da8d709ae8a8d12e43",
+    "tests/ui/test_controller_auto_connection_display_cp2z.py": "9de5f2d56db422de35f34059315361376076ab8d70405994c7cd5446868a97a1"
+  }
+}

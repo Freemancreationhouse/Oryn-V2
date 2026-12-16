@@ -23,7 +23,7 @@ def test_geometry_renderer_does_not_stride_skip_curve_points():
 def test_static_dist_is_identical_and_cache_changed():
     assert JS == (ROOT/'static/dist/oryn-v2-live.js').read_text()
     for p in ['frontend/v2-native/index.html','static/dist/index.html']:
-        assert 'ORYN-STUDIO-BOOT-CONNECT-HOME-20261215' in (ROOT/p).read_text()
+        assert 'ORYN-STUDIO-AUTO-CONNECTION-DISPLAY-20261216' in (ROOT/p).read_text()
 
 
 def test_only_ui_changes_in_release_contract():
